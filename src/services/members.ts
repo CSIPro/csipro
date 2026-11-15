@@ -70,13 +70,38 @@ export const fetchMemberById = async (id: number) => {
   return memberParse.data;
 };
 
-export const fetchPopulatedMembers = async (limit: number, page: number) => {
-  const membersRes = await fetch(
-    `${API_URL}/miembros?depth=2&limit=${limit}&page=${page}`,
-    {
-      next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },
-    },
-  );
+export const MEMBER_STATUSES = ["activo", "egresado", "inactivo"] as const;
+export type MemberStatus = (typeof MEMBER_STATUSES)[number];
+
+// Public sort keys (used in the URL) mapped to the CMS sort field.
+export const MEMBER_SORTS = {
+  recientes: "-fecha_entrada",
+  antiguos: "fecha_entrada",
+  nombre: "short_name",
+} as const;
+export type MemberSort = keyof typeof MEMBER_SORTS;
+
+interface MembersQuery {
+  status?: MemberStatus;
+  sort?: MemberSort;
+}
+
+export const fetchPopulatedMembers = async (
+  limit: number,
+  page: number,
+  { status, sort }: MembersQuery = {},
+) => {
+  const params = new URLSearchParams({
+    depth: "2",
+    limit: String(limit),
+    page: String(page),
+  });
+  if (status) params.set("where[estado][equals]", status);
+  if (sort) params.set("sort", MEMBER_SORTS[sort]);
+
+  const membersRes = await fetch(`${API_URL}/miembros?${params.toString()}`, {
+    next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },
+  });
 
   if (!membersRes.ok) {
     return generateEmptyResponse();

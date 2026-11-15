@@ -2,6 +2,8 @@ import { ArrowDown } from "lucide-react";
 import { Metadata } from "next";
 import { Suspense } from "react";
 
+import { FilterTabs } from "@/components/filters/filter-tabs";
+import { SortMenu } from "@/components/filters/sort-menu";
 import { GlowContainer, Glow } from "@/components/glow/glow";
 import GradientBackground from "@/components/gradient-background/gradient-background";
 import { MembersGrid } from "@/components/members-section/members-grid";
@@ -33,7 +35,12 @@ import {
   generateMetaDescription,
   generateMetaTitle,
 } from "@/constants/metadata";
-import { fetchPopulatedMembers } from "@/services/members";
+import {
+  fetchPopulatedMembers,
+  MEMBER_SORTS,
+  MEMBER_STATUSES,
+  MemberSort,
+} from "@/services/members";
 
 export const metadata: Metadata = {
   title: generateMetaTitle("Nosotros"),
@@ -52,6 +59,19 @@ export const metadata: Metadata = {
 
 const MEMBERS_PER_PAGE = 12;
 const MEMBERS_SECTION_ID = "nuestro-equipo";
+
+const STATUS_FILTERS = [
+  { value: "activo", label: "Activos" },
+  { value: "egresado", label: "Egresados" },
+];
+
+// The first option is the default (the CMS order) and clears the param.
+const SORT_OPTIONS = [
+  { value: "", label: "Por defecto" },
+  { value: "recientes", label: "Más recientes" },
+  { value: "antiguos", label: "Más antiguos" },
+  { value: "nombre", label: "Nombre (A–Z)" },
+];
 
 // Shown as a staggered collage on desktop and in the marquee on mobile.
 const HERO_PHOTOS: Array<CollagePhoto> = [
@@ -93,11 +113,19 @@ const HERO_PHOTOS: Array<CollagePhoto> = [
 export default async function AboutUsPage({
   searchParams,
 }: {
-  searchParams?: { page?: string };
+  searchParams?: { page?: string; estado?: string; orden?: string };
 }) {
   const requestedPage = Math.floor(Number(searchParams?.page));
   const currentPage = requestedPage >= 1 ? requestedPage : 1;
-  const members = await fetchPopulatedMembers(MEMBERS_PER_PAGE, currentPage);
+  // Ignore unknown values instead of sending them to the CMS.
+  const status = MEMBER_STATUSES.find((s) => s === searchParams?.estado);
+  const sort = Object.keys(MEMBER_SORTS).find(
+    (s) => s === searchParams?.orden,
+  ) as MemberSort | undefined;
+  const members = await fetchPopulatedMembers(MEMBERS_PER_PAGE, currentPage, {
+    status,
+    sort,
+  });
   const totalPages = Math.ceil(members.totalDocs / MEMBERS_PER_PAGE);
 
   return (
@@ -189,10 +217,15 @@ export default async function AboutUsPage({
             longPlaceholder="Busca miembros, por nombre, apellido, puesto..."
           />
         </div> */}
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 sm:px-10 lg:px-12">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 sm:px-10 lg:px-12">
+            <div className="flex items-center justify-between gap-2">
+              <FilterTabs param="estado" options={STATUS_FILTERS} />
+              <SortMenu param="orden" options={SORT_OPTIONS} />
+            </div>
             <MembersGrid members={members.docs} />
             {totalPages > 1 ? (
               <SectionPagination
+                className="pt-4"
                 currentPage={currentPage}
                 totalPages={totalPages}
                 prevPage={members.prevPage}
