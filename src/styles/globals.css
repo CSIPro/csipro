@@ -21,6 +21,8 @@
     --primary-foreground: 210 40% 98%;
     --primary-light: 258 86% 70%;
 
+    --surface: 254 25% 10%;
+
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
 
@@ -69,6 +71,8 @@
     --primary: 258 64% 55%;
     --primary-foreground: 210 40% 98%;
     --primary-light: 258 86% 70%;
+
+    --surface: 254 25% 10%;
 
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;

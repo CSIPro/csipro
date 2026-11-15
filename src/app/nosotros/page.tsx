@@ -3,9 +3,10 @@ import Image from "next/image";
 
 import { GlowContainer, Glow } from "@/components/glow/glow";
 import GradientBackground from "@/components/gradient-background/gradient-background";
-import { InfiniteMembers } from "@/components/members-section/infinite-members";
+import { MembersGrid } from "@/components/members-section/members-grid";
 import { Navbar } from "@/components/navbar/navbar";
 import { Section } from "@/components/section/section";
+import { SectionPagination } from "@/components/section-pagination/section-pagination";
 import { SectionTitle } from "@/components/section-title/section-title";
 import {
   Facebook,
@@ -37,9 +38,18 @@ export const metadata: Metadata = {
   ],
 };
 
-export default async function AboutUsPage() {
-  const limit = 8;
-  const members = await fetchPopulatedMembers(limit, 1);
+const MEMBERS_PER_PAGE = 12;
+const MEMBERS_SECTION_ID = "nuestro-equipo";
+
+export default async function AboutUsPage({
+  searchParams,
+}: {
+  searchParams?: { page?: string };
+}) {
+  const requestedPage = Math.floor(Number(searchParams?.page));
+  const currentPage = requestedPage >= 1 ? requestedPage : 1;
+  const members = await fetchPopulatedMembers(MEMBERS_PER_PAGE, currentPage);
+  const totalPages = Math.ceil(members.totalDocs / MEMBERS_PER_PAGE);
 
   return (
     <>
@@ -387,7 +397,9 @@ export default async function AboutUsPage() {
         </Section>
         <Section innerClassName="pb-16 pt-16">
           <div className="flex w-full items-center justify-center">
-            <SectionTitle>NUESTRO EQUIPO</SectionTitle>
+            <SectionTitle id={MEMBERS_SECTION_ID} className="scroll-mt-24">
+              NUESTRO EQUIPO
+            </SectionTitle>
             {/* <div className="w-full p-4 max-sm:hidden">
             <SearchBar
               shortPlaceholder="Buscar miembros..."
@@ -401,8 +413,17 @@ export default async function AboutUsPage() {
             longPlaceholder="Busca miembros, por nombre, apellido, puesto..."
           />
         </div> */}
-          <div className="max-md:w-full">
-            <InfiniteMembers limit={limit} initialData={members} />
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 sm:px-10 lg:px-12">
+            <MembersGrid members={members.docs} />
+            {totalPages > 1 ? (
+              <SectionPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                prevPage={members.prevPage}
+                nextPage={members.nextPage}
+                scrollId={MEMBERS_SECTION_ID}
+              />
+            ) : null}
           </div>
         </Section>
       </main>
