@@ -1,12 +1,12 @@
 import { format, formatDistanceStrict } from "date-fns";
 import { es } from "date-fns/locale";
 import { GraduationCap, Mail, Rocket, SquareCode } from "lucide-react";
-import { CSSProperties, FC, ReactNode } from "react";
+import { FC, ReactNode } from "react";
 
-import { Chip, ChipIcon, ChipLabel } from "@/components/chip/chip";
 import { CopyButton } from "@/components/copy-button/copy-button";
 import { MissingValue } from "@/components/empty-state/empty-state";
-import { CMS_URL, cn } from "@/lib/utils";
+import { InfoCard } from "@/components/info-card/info-card";
+import { MonoTechChip } from "@/components/tech-chip/mono-tech-chip";
 import { PopulatedMember } from "@/models/members";
 
 import { getPositionName } from "./member-status";
@@ -42,40 +42,6 @@ const getTenure = (member: PopulatedMember) => {
     detail: "Año de ingreso",
   };
 };
-
-interface CardProps {
-  icon: typeof Mail;
-  label: string;
-  /** Optional control shown at the top-right of the card. */
-  action?: ReactNode;
-  children: ReactNode;
-  className?: string;
-}
-
-// Every card shares the same structure: a small label, then the content.
-const InfoCard: FC<CardProps> = ({
-  icon: Icon,
-  label,
-  action,
-  children,
-  className,
-}) => (
-  <section
-    className={cn(
-      "flex flex-col rounded-2xl border border-primary-light/35 bg-surface/70 p-6 transition-colors hover:border-primary-light/60",
-      className,
-    )}
-  >
-    <div className="mb-4 flex min-h-7 items-center justify-between gap-3">
-      <h3 className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-white/45">
-        <Icon size={14} aria-hidden />
-        {label}
-      </h3>
-      {action}
-    </div>
-    {children}
-  </section>
-);
 
 // Main value + one supporting line, the same in every card.
 const Value: FC<{ children: ReactNode; detail?: ReactNode }> = ({
@@ -148,28 +114,10 @@ export const ProfileInfo: FC<Props> = ({ member }) => {
           <ul className="flex flex-wrap gap-3">
             {member.tecnologias.map((tech) => (
               <li key={tech.id}>
-                <Chip background>
-                  <ChipIcon>
-                    {/* The monochrome logo used as a luminance mask: white
-                        areas take the chip's purple and dark areas are cut
-                        out, so letters inside a logo (like "TS") stay
-                        readable even when the SVG paints them dark. */}
-                    <span
-                      aria-hidden
-                      className="block size-[18px] bg-current"
-                      style={
-                        {
-                          // The mode goes inside the shorthand: a separate
-                          // mask-mode is reset by -webkit-mask in Chrome.
-                          WebkitMask: `url(${CMS_URL}${tech.logo_monocromatico.url}) center / contain no-repeat`,
-                          mask: `url(${CMS_URL}${tech.logo_monocromatico.url}) center / contain no-repeat luminance`,
-                          WebkitMaskSourceType: "luminance",
-                        } as CSSProperties
-                      }
-                    />
-                  </ChipIcon>
-                  <ChipLabel className="text-sm">{tech.nombre}</ChipLabel>
-                </Chip>
+                <MonoTechChip
+                  name={tech.nombre}
+                  logoUrl={tech.logo_monocromatico.url}
+                />
               </li>
             ))}
           </ul>
