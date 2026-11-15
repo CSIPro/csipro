@@ -1,205 +1,140 @@
 "use client";
 
 import { cva, VariantProps } from "class-variance-authority";
-import Image from "next/image";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { FC, ReactNode } from "react";
 
+import { Chip, ChipLabel } from "@/components/chip/chip";
+import { ResponsivePicture } from "@/components/responsive-picture/responsive-picture";
 import { useMemberByName } from "@/hooks/use-members";
 import { cn } from "@/lib/utils";
 
-import { Button, ButtonProps } from "../ui/button";
-
-interface Props {
-  children: ReactNode;
-  className?: string;
-}
-
-export const CreativeTeamCard: FC<Props> = ({ children, className }) => {
-  return (
-    <div
-      className={cn(
-        "flex w-full max-w-48 flex-col items-center justify-center gap-4 self-start justify-self-center border-primary sm:max-w-64 md:max-w-72 lg:rounded-xl lg:border lg:bg-[#160D2A] lg:p-6 lg:shadow-[0_0_12px_rgba(137,84,255,0.2)]",
-        className,
-      )}
-    >
-      {children}
-    </div>
-  );
-};
-
-const imageBackgroundVariants = cva(
-  "flex aspect-square w-full items-center justify-center overflow-hidden rounded-full border-primary lg:rounded-lg lg:border",
-  {
-    variants: {
-      variant: {
-        default: "bg-[linear-gradient(45deg,_#493772,_#252030,_#0D0D0D)]",
-        pink: "bg-[linear-gradient(260deg,_#7B1E72,_#322436,_#0D0D0D)]",
-        orange: "bg-[linear-gradient(135deg,_#FF9E45,_#74583D,_#141312)]",
-        cyan: "bg-[linear-gradient(30deg,_#33C3EF,_#30525C,_#0D0D0D)]",
-        lightPurple: "bg-[linear-gradient(40deg,_#A582F4,_#3B3548,_#0D0D0D)]",
-        red: "bg-[linear-gradient(135deg,_#AA2F27,_#2F1B19,_#0B0000)]",
-        green: "bg-[linear-gradient(320deg,_#0ACA97,_#18745C,_#0D0D0D)]",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
+// The studio background behind each cut-out photo.
+const photoBackground = cva("", {
+  variants: {
+    variant: {
+      default: "bg-[linear-gradient(45deg,_#493772,_#252030,_#0D0D0D)]",
+      pink: "bg-[linear-gradient(260deg,_#7B1E72,_#322436,_#0D0D0D)]",
+      orange: "bg-[linear-gradient(135deg,_#FF9E45,_#74583D,_#141312)]",
+      cyan: "bg-[linear-gradient(30deg,_#33C3EF,_#30525C,_#0D0D0D)]",
+      lightPurple: "bg-[linear-gradient(40deg,_#A582F4,_#3B3548,_#0D0D0D)]",
+      red: "bg-[linear-gradient(135deg,_#AA2F27,_#2F1B19,_#0B0000)]",
+      green: "bg-[linear-gradient(320deg,_#0ACA97,_#18745C,_#0D0D0D)]",
     },
   },
-);
+  defaultVariants: { variant: "default" },
+});
 
-interface CreativeTeamCardImageProps
-  extends VariantProps<typeof imageBackgroundVariants> {
+export interface CreativeTeamMember
+  extends VariantProps<typeof photoBackground> {
+  name: string;
+  /** Name used to find the member's profile in the CMS. */
+  shortName: string;
+  /** Position and period, e.g. "Presidenta 2023–2025". */
+  period: string;
+  /** What they did, e.g. ["Diseño UX/UI", "Full Stack"]. */
+  specialties: Array<string>;
+  /** Folder and file name under /public/creative-team. */
   fileName: string;
   alt: string;
-  className?: string;
-  imageClassName?: string;
+  /**
+   * Per-photo framing so every face sits at a similar size and height:
+   * zoom (1 = fit), and x/y shifts in % of the frame.
+   */
+  framing?: { zoom?: number; x?: number; y?: number };
 }
 
-export const CreativeTeamCardImage: FC<CreativeTeamCardImageProps> = ({
-  fileName,
-  alt,
-  variant = "default",
-  className,
-  imageClassName,
-}) => {
-  return (
-    <div
-      className={cn(
-        "flex aspect-square w-full max-w-72 items-center justify-center overflow-hidden rounded-full border-primary lg:rounded-lg lg:border",
-        imageBackgroundVariants({ variant }),
-        className,
-      )}
-    >
-      <picture>
-        <source
-          srcSet={`/creative-team/${fileName}/${fileName}-large.webp`}
-          media="(min-width: 1800px)"
-          type="image/webp"
-        />
-        <source
-          srcSet={`/creative-team/${fileName}/${fileName}-medium.webp`}
-          media="(min-width: 1400px)"
-          type="image/webp"
-        />
-        <source
-          srcSet={`/creative-team/${fileName}/${fileName}-medium.webp`}
-          media="(min-width: 1000px)"
-          type="image/webp"
-        />
-        <source
-          srcSet={`/creative-team/${fileName}/${fileName}-small.webp`}
-          media="(min-width: 600px)"
-          type="image/webp"
-        />
-        <source
-          srcSet={`/creative-team/${fileName}/${fileName}-small.webp`}
-          media="(max-width: 599px)"
-          type="image/webp"
-        />
-        <Image
-          src={`/creative-team/${fileName}/${fileName}.webp`}
-          alt={alt}
-          width={400}
-          height={400}
-          unoptimized
-          className={cn("size-full object-cover", imageClassName)}
-          loading="lazy"
-        />
-      </picture>
-    </div>
-  );
-};
-
-interface CreativeTeamCardContentProps {
-  className?: string;
-  children: ReactNode;
-}
-
-export const CreativeTeamCardContent: FC<CreativeTeamCardContentProps> = ({
-  className,
+// The whole card links to the member's profile once it's found in the CMS.
+const CardShell: FC<{ slug?: string; children: ReactNode }> = ({
+  slug,
   children,
 }) => {
-  return (
-    <div
+  const className =
+    "group flex h-full flex-col overflow-hidden rounded-2xl border border-primary-light/35 bg-surface/80 transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-light focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+  return slug ? (
+    <Link
+      href={`/miembros/${slug}`}
       className={cn(
-        "flex flex-col items-center justify-center text-center",
         className,
+        "hover:-translate-y-1 hover:border-primary-light/75",
       )}
     >
       {children}
-    </div>
+    </Link>
+  ) : (
+    <div className={className}>{children}</div>
   );
 };
 
-export const CreativeTeamCardTitle: FC<CreativeTeamCardContentProps> = ({
-  className,
-  children,
+export const CreativeTeamCard: FC<{ member: CreativeTeamMember }> = ({
+  member,
 }) => {
-  return (
-    <h2
-      className={cn(
-        "line-clamp-2 h-14 text-xl font-semibold md:h-auto lg:h-14",
-        className,
-      )}
-    >
-      {children}
-    </h2>
-  );
-};
-
-export const CreativeTeamCardSubtitle: FC<CreativeTeamCardContentProps> = ({
-  className,
-  children,
-}) => {
-  return <h3 className={cn("text-white/70", className)}>{children}</h3>;
-};
-
-export const CreativeTeamCardRole: FC<CreativeTeamCardContentProps> = ({
-  className,
-  children,
-}) => {
-  return (
-    <p
-      className={cn(
-        "h-10 pt-1 text-sm text-white/70 md:h-auto lg:h-10",
-        className,
-      )}
-    >
-      {children}
-    </p>
-  );
-};
-
-interface CreativeTeamCardButtonProps extends ButtonProps {
-  shortName: string;
-}
-
-export const CreativeTeamCardButton: FC<CreativeTeamCardButtonProps> = ({
-  shortName,
-  ...props
-}) => {
-  const memberQuery = useMemberByName(shortName);
-
-  if (memberQuery.isLoading) {
-    return (
-      <Button disabled {...props}>
-        Cargando...
-      </Button>
-    );
-  }
-
-  if (memberQuery.isError || !memberQuery.data) {
-    return (
-      <Button disabled {...props}>
-        No disponible
-      </Button>
-    );
-  }
+  const profile = useMemberByName(member.shortName);
+  const slug = profile.data?.slug;
 
   return (
-    <Button {...props} asChild>
-      <Link href={`/miembros/${memberQuery.data.slug}`}>Ver portafolio</Link>
-    </Button>
+    <CardShell slug={slug}>
+      <div
+        className={cn(
+          "relative aspect-[4/5] overflow-hidden",
+          photoBackground({ variant: member.variant }),
+        )}
+      >
+        {/* Outer layer: hover zoom. Inner layer: this photo's framing. */}
+        <div className="size-full transition-transform duration-300 group-hover:scale-105">
+          <div
+            className="size-full"
+            style={{
+              transform: `translate(${member.framing?.x ?? 0}%, ${member.framing?.y ?? 0}%) scale(${member.framing?.zoom ?? 1})`,
+              transformOrigin: "50% 0%",
+            }}
+          >
+            <ResponsivePicture
+              path={`/creative-team/${member.fileName}`}
+              name={member.fileName}
+              alt={member.alt}
+              width={400}
+              height={500}
+              className="object-[50%_0%]"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-1 flex-col gap-2 p-4 md:p-5">
+        <h3 className="line-clamp-2 min-h-[2.5em] text-base font-semibold leading-tight text-white md:text-lg md:leading-tight">
+          {member.name}
+        </h3>
+        <Chip background className="w-fit max-sm:rounded-xl max-sm:px-2.5">
+          <ChipLabel className="text-xs md:text-sm">{member.period}</ChipLabel>
+        </Chip>
+        <p className="text-xs leading-snug text-white/55 md:text-sm">
+          {member.specialties.join(" · ")}
+        </p>
+        <span
+          className={cn(
+            "mt-auto flex items-center gap-1.5 pt-2 text-sm",
+            slug ? "text-primary-light" : "text-white/35",
+          )}
+        >
+          {slug ? (
+            <>
+              Ver portafolio
+              <ArrowRight
+                size={16}
+                aria-hidden
+                className="transition-transform group-hover:translate-x-1"
+              />
+            </>
+          ) : profile.isLoading ? (
+            "Cargando…"
+          ) : (
+            "Portafolio no disponible"
+          )}
+        </span>
+      </div>
+    </CardShell>
   );
 };
