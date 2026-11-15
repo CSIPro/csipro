@@ -21,11 +21,11 @@ export const EmptyState: FC<Props> = ({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-10 text-center",
+        "flex flex-col items-center justify-center gap-3 rounded-2xl border border-primary-light/35 bg-surface/70 bg-[radial-gradient(circle_at_50%_30%,hsl(var(--primary)/0.16),transparent_60%)] px-6 py-10 text-center",
         className,
       )}
     >
-      <span className="flex size-11 items-center justify-center rounded-full bg-primary/15 text-primary-light">
+      <span className="flex size-11 items-center justify-center rounded-full bg-primary/20 text-primary-light ring-1 ring-primary-light/40">
         <Icon size={22} aria-hidden />
       </span>
       <p className="font-medium text-white">{title}</p>

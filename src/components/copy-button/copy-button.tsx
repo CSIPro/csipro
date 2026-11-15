@@ -57,9 +57,9 @@ export const CopyButton: FC<Props> = ({
       )}
     >
       {copied ? (
-        <Check size={isIcon ? 16 : 14} aria-hidden />
+        <Check size={14} aria-hidden />
       ) : (
-        <Copy size={isIcon ? 16 : 14} aria-hidden />
+        <Copy size={14} aria-hidden />
       )}
       {!isIcon || copied ? (
         <span aria-live="polite">{copied ? "Copiado" : "Copiar"}</span>
