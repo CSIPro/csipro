@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FC, useEffect, useState } from "react";
 
+import { accentGradient } from "@/constants/accent-colors";
 import { CMS_URL } from "@/lib/utils";
 import { PopulatedMember } from "@/models/members";
 
@@ -29,25 +30,6 @@ const useIsNewMember = (entryDate: string | null) => {
   }, [entryDate]);
 
   return isNew;
-};
-
-// The site's own accent colors (same family as the `gradient-border` utility).
-const ACCENT_COLORS = [
-  "#7145D6",
-  "#9870F4",
-  "#FF9E45",
-  "#00C792",
-  "#33C3EF",
-  "#F0A1E8",
-];
-
-// Picked from the member id so each member keeps the same pair on every
-// load, and the server and the browser always agree.
-const getAccentPair = (id: number) => {
-  const n = ACCENT_COLORS.length;
-  const first = id % n;
-  const second = (first + 1 + ((id * 7) % (n - 1))) % n;
-  return [ACCENT_COLORS[first], ACCENT_COLORS[second]];
 };
 
 const getPositionLabel = (cargo: PopulatedMember["cargo"]) => {
@@ -88,8 +70,7 @@ export const MemberCard: FC<MemberCardProps> = ({ member }) => {
     member.foto.sizes?.small?.url ??
     member.foto.url;
   const meta = getMetaLabel(member);
-  const [color1, color2] = getAccentPair(member.id);
-  const gradient = `linear-gradient(235deg, ${color1}, hsl(var(--surface)) 50%, ${color2})`;
+  const gradient = accentGradient(member.id);
 
   return (
     <Link

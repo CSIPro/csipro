@@ -6,19 +6,29 @@ import {
   SquareCode,
 } from "lucide-react";
 
+import { cn } from "@/lib/utils";
 import { countMembers } from "@/services/members";
 import { countProjects } from "@/services/projects";
 
 import { Chip, ChipIcon, ChipLabel, ChipSkeleton } from "../chip/chip";
 
-export async function SummaryChips() {
+interface Props {
+  className?: string;
+}
+
+export async function SummaryChips({ className }: Props = {}) {
   const [membersCount, projectsCount] = await Promise.all([
     countMembers(),
     countProjects(),
   ]);
 
   return (
-    <div className="flex flex-row flex-wrap items-center justify-center gap-3 md:justify-start">
+    <div
+      className={cn(
+        "flex flex-row flex-wrap items-center justify-center gap-3 md:justify-start",
+        className,
+      )}
+    >
       <Chip background>
         <ChipIcon>
           <Sprout size={18} />
@@ -85,9 +95,14 @@ export async function SummaryChips() {
   );
 }
 
-export const SummaryChipsSkeleton = () => {
+export const SummaryChipsSkeleton = ({ className }: Props = {}) => {
   return (
-    <div className="flex flex-row flex-wrap items-center justify-center gap-3 md:justify-start">
+    <div
+      className={cn(
+        "flex flex-row flex-wrap items-center justify-center gap-3 md:justify-start",
+        className,
+      )}
+    >
       <ChipSkeleton />
       <ChipSkeleton />
       <ChipSkeleton />
