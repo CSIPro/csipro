@@ -65,3 +65,21 @@ export const jsxConverter: JSXConvertersFunction<DefaultNodeTypes> = ({
     }
   },
 });
+
+// Same as jsxConverter, but drops empty paragraphs. Editors often press Enter
+// twice to "add space", which renders as <p><br /></p> and leaves uneven
+// gaps; with this the layout's own spacing decides the rhythm.
+export const compactJsxConverter: JSXConvertersFunction<DefaultNodeTypes> = (
+  args,
+) => {
+  const converters = jsxConverter(args);
+  const paragraph = converters.paragraph;
+
+  return {
+    ...converters,
+    paragraph: (props) => {
+      if (props.node.children.length === 0) return null;
+      return typeof paragraph === "function" ? paragraph(props) : null;
+    },
+  };
+};
