@@ -17,13 +17,7 @@ import { ScrollToLink } from "@/components/scroll-to-link/scroll-to-link";
 import { Section } from "@/components/section/section";
 import { SectionPagination } from "@/components/section-pagination/section-pagination";
 import { SectionTitle } from "@/components/section-title/section-title";
-import {
-  Facebook,
-  GitHub,
-  Instagram,
-  LinkedIn,
-  Twitter,
-} from "@/components/socials/socials";
+import { SocialButtons } from "@/components/socials/socials";
 import {
   SummaryChips,
   SummaryChipsSkeleton,
@@ -36,6 +30,7 @@ import {
   generateMetaTitle,
 } from "@/constants/metadata";
 import {
+  countMembers,
   fetchPopulatedMembers,
   MEMBER_SORTS,
   MEMBER_STATUSES,
@@ -122,10 +117,14 @@ export default async function AboutUsPage({
   const sort = Object.keys(MEMBER_SORTS).find(
     (s) => s === searchParams?.orden,
   ) as MemberSort | undefined;
-  const members = await fetchPopulatedMembers(MEMBERS_PER_PAGE, currentPage, {
-    status,
-    sort,
-  });
+  const [members, counts] = await Promise.all([
+    fetchPopulatedMembers(MEMBERS_PER_PAGE, currentPage, { status, sort }),
+    countMembers(),
+  ]);
+  const statusFilters = STATUS_FILTERS.map((filter) => ({
+    ...filter,
+    count: filter.value === "activo" ? counts.active : counts.graduated,
+  }));
   const totalPages = Math.ceil(members.totalDocs / MEMBERS_PER_PAGE);
 
   return (
@@ -156,7 +155,7 @@ export default async function AboutUsPage({
                 >
                   <SummaryChips className="md:justify-center lg:justify-start" />
                 </Suspense>
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-2 max-lg:justify-center">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-6 pt-2 max-lg:justify-center">
                   <Button asChild className="group gap-2 rounded-xl">
                     <ScrollToLink targetId={MEMBERS_SECTION_ID}>
                       Conoce al equipo
@@ -167,16 +166,7 @@ export default async function AboutUsPage({
                       />
                     </ScrollToLink>
                   </Button>
-                  <div
-                    className="-mx-2 flex items-center"
-                    aria-label="Redes sociales de CSI PRO"
-                  >
-                    <Twitter className="size-5" />
-                    <Facebook className="size-5" />
-                    <Instagram className="size-5" />
-                    <LinkedIn className="size-5" />
-                    <GitHub className="size-5" />
-                  </div>
+                  <SocialButtons aria-label="Redes sociales de CSI PRO" />
                 </div>
               </div>
 
@@ -219,7 +209,11 @@ export default async function AboutUsPage({
         </div> */}
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 sm:px-10 lg:px-12">
             <div className="flex items-center justify-between gap-2">
-              <FilterTabs param="estado" options={STATUS_FILTERS} />
+              <FilterTabs
+                param="estado"
+                options={statusFilters}
+                allCount={counts.active + counts.graduated + counts.inactive}
+              />
               <SortMenu param="orden" options={SORT_OPTIONS} />
             </div>
             <MembersGrid members={members.docs} />

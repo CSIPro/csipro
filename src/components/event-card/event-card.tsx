@@ -1,12 +1,12 @@
 import { format, isFuture, isPast } from "date-fns";
 import { es } from "date-fns/locale";
-import { Calendar, Clock, MapPin } from "lucide-react";
+import { ArrowRight, Calendar, MapPin, Ticket } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 
 import { Button } from "@/components/ui/button";
-import { CMS_URL, getSmallestImageNotThumbnail } from "@/lib/utils";
+import { CMS_URL, cn, getSmallestImageNotThumbnail } from "@/lib/utils";
 import { EventDate, PopulatedEvent } from "@/models/events";
 import { Media } from "@/models/media";
 
@@ -76,103 +76,14 @@ export const EventCard: React.FC<EventCardProps> = ({
   const nextDate = dates.find((date) => isFuture(date)) ?? dates[0];
 
   const eventImage = getSmallestImageNotThumbnail(props.image);
-  const thumbnailImage = props.image.sizes?.thumbnail?.url
-    ? props.image.sizes.thumbnail
-    : eventImage;
 
   if (variant === "compact") {
     return (
-      <div className="h-full w-full rounded-xl border border-primary bg-[#160D2A] p-2 shadow-[0_0_12px_rgba(137,84,255,0.2)]">
-        <div className="flex select-none items-center justify-between pb-2">
-          <BrandingHeader>
-            <BrandingHeaderTitle>CSI PRO</BrandingHeaderTitle>
-            <BrandingHeaderHighlight>{props.type}</BrandingHeaderHighlight>
-          </BrandingHeader>
-
-          <Chip variant={chipVariant.variant}>
-            <ChipLabel uppercase>{chipVariant.label}</ChipLabel>
-          </Chip>
-        </div>
-
-        <hr className="border-1 border-[#2D1B55] pb-3" />
-
-        <div className="flex gap-2">
-          <div className="relative h-36 w-36 flex-shrink-0 overflow-hidden rounded">
-            <Image
-              src={`${CMS_URL}${thumbnailImage.url}`}
-              alt={props.image.alt}
-              fill
-              className="object-scale-down"
-              loading="lazy"
-            />
-            {isScheduled && (
-              <div className="absolute bottom-0 left-0 right-0 bg-primary px-2 text-center text-sm font-semibold text-white">
-                {props.spots === 1
-                  ? "1 cupo disponilbe"
-                  : `${props.spots} cupos disponibles`}
-              </div>
-            )}
-          </div>
-
-          <div className="flex w-full flex-col justify-between text-white">
-            <div className="space-y-1">
-              <h3 className="line-clamp-2 text-lg font-semibold">
-                {props.title}
-              </h3>
-              <div className="line-clamp-1 flex items-center gap-2 text-sm">
-                <MapPin size={14} />
-                <span aria-label="Location">{props.location}</span>
-              </div>
-
-              <div className="line-clamp-1 flex items-center gap-2 text-sm">
-                <Calendar size={14} />
-                <span aria-label="Date">
-                  {format(nextDate, "PPP", { locale: es })}
-                </span>
-              </div>
-
-              <div className="line-clamp-1 flex items-center gap-2 text-sm">
-                <Clock size={14} />
-                <span aria-label="Time">
-                  {format(nextDate, "hh:mm aaaa", { locale: es })}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="flex w-full items-center justify-between">
-          <ul className="flex flex-wrap gap-2">
-            {props.event.participantes.map((participant) => (
-              <li key={participant.id}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Link
-                      href={`/miembros/${participant.slug}`}
-                      className="block h-8 w-8 overflow-hidden rounded-full"
-                    >
-                      <Image
-                        src={`${CMS_URL}${participant.foto.sizes?.thumbnail?.url ?? participant.foto.url}`}
-                        alt={participant.foto.alt}
-                        width={32}
-                        height={32}
-                        className="size-full rounded-full object-cover"
-                        loading="lazy"
-                      />
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>{participant.short_name}</p>
-                  </TooltipContent>
-                </Tooltip>
-              </li>
-            ))}
-          </ul>
-
-          <Button asChild>
-            <Link href={`/eventos/${props.slug}`}>Más información</Link>
-          </Button>
-        </div>
-      </div>
+      <CompactEventCard
+        {...props}
+        nextDate={nextDate}
+        status={isCompleted ? "completed" : isOngoing ? "ongoing" : "upcoming"}
+      />
     );
   }
 
@@ -244,5 +155,147 @@ export const EventCard: React.FC<EventCardProps> = ({
         </Button>
       </div>
     </div>
+  );
+};
+
+// Status shown on the compact card, with the same chip colors as members and
+// projects. Finished events stay gray so upcoming ones stand out.
+const STATUS = {
+  upcoming: { label: "Próximo", variant: "blue" },
+  ongoing: { label: "En curso", variant: "green" },
+  completed: { label: "Finalizado", variant: "gray" },
+} as const;
+
+type CompactEventCardProps = Omit<EventCardProps, "variant"> & {
+  nextDate: Date;
+  status: keyof typeof STATUS;
+};
+
+// The card used in the events list: image on top, then what, when and where.
+// The whole card opens the event; the organizers' photos open their profiles.
+const CompactEventCard: React.FC<CompactEventCardProps> = ({
+  nextDate,
+  status,
+  ...props
+}) => {
+  const { label, variant } = STATUS[status];
+  const image = getSmallestImageNotThumbnail(props.image);
+  // Logos (PNG/SVG, often transparent) are shown whole; photos fill the frame.
+  const isLogo = /png|svg/.test(props.image.mimeType);
+  const spots = props.spots ?? 0;
+
+  return (
+    <article className="group relative flex h-full flex-col rounded-2xl border border-primary-light/35 bg-surface/70 transition duration-200 focus-within:ring-2 focus-within:ring-primary-light hover:-translate-y-1 hover:border-primary-light/75">
+      {/* The image clips itself, not the card, so the organizers' name
+          tooltips can spill outside the card. */}
+      <div className="relative aspect-[16/9] overflow-hidden rounded-t-2xl bg-surface">
+        <Image
+          src={`${CMS_URL}${image.url}`}
+          alt={props.image.alt}
+          fill
+          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          className={cn(
+            "transition-transform duration-300 group-hover:scale-105",
+            isLogo ? "object-contain p-8" : "object-cover",
+          )}
+          loading="lazy"
+        />
+        <span className="absolute left-3 top-3 flex items-center gap-1 rounded-lg bg-background/85 px-2 py-1 text-xs font-semibold uppercase text-white backdrop-blur">
+          CSI PRO
+          <span className="rounded bg-primary px-1">{props.type}</span>
+        </span>
+        <Chip
+          variant={variant}
+          background
+          className="absolute right-3 top-3 bg-background/85 px-2.5 py-0.5 backdrop-blur"
+        >
+          <span className="size-1.5 rounded-full bg-current" aria-hidden />
+          <ChipLabel className="text-xs xl:text-xs">{label}</ChipLabel>
+        </Chip>
+      </div>
+
+      <div className="flex flex-1 flex-col gap-2 p-4">
+        <h3 className="line-clamp-2 text-lg font-semibold leading-snug text-white">
+          {/* Stretched over the whole card, so any spot opens the event. */}
+          <Link
+            href={`/eventos/${props.slug}`}
+            className="after:absolute after:inset-0 focus-visible:outline-none"
+          >
+            {props.title}
+          </Link>
+        </h3>
+
+        <p className="flex items-center gap-2 text-sm text-white/60">
+          <Calendar
+            size={14}
+            aria-hidden
+            className="shrink-0 text-primary-light"
+          />
+          <span>
+            {format(nextDate, "d MMM yyyy", { locale: es })} ·{" "}
+            {format(nextDate, "h:mm aaaa", { locale: es })}
+          </span>
+        </p>
+        <p className="flex items-center gap-2 text-sm text-white/60">
+          <MapPin
+            size={14}
+            aria-hidden
+            className="shrink-0 text-primary-light"
+          />
+          <span className="line-clamp-1">{props.location}</span>
+        </p>
+        {status === "upcoming" ? (
+          <p
+            className={cn(
+              "flex items-center gap-2 text-sm",
+              spots > 0 ? "text-[#00C792]" : "text-[#FF9E45]",
+            )}
+          >
+            <Ticket size={14} aria-hidden className="shrink-0" />
+            {spots > 0
+              ? `${spots} ${spots === 1 ? "lugar disponible" : "lugares disponibles"}`
+              : "Cupo lleno"}
+          </p>
+        ) : null}
+
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-primary-light/15 pt-3">
+          <ul className="relative z-10 flex pl-2">
+            {props.event.participantes.map((participant) => (
+              <li key={participant.id} className="-ml-2">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link
+                      href={`/miembros/${participant.slug}`}
+                      aria-label={participant.short_name}
+                      className="block size-8 overflow-hidden rounded-full ring-2 ring-surface transition-transform hover:-translate-y-0.5"
+                    >
+                      <Image
+                        src={`${CMS_URL}${participant.foto.sizes?.thumbnail?.url ?? participant.foto.url}`}
+                        alt=""
+                        width={32}
+                        height={32}
+                        className="size-full object-cover"
+                        loading="lazy"
+                      />
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{participant.short_name}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </li>
+            ))}
+          </ul>
+          <span className="flex items-center gap-1 text-sm font-medium text-primary-light">
+            {status === "upcoming" ? "Inscribirme" : "Ver detalles"}
+            <ArrowRight
+              size={16}
+              aria-hidden
+              className="transition-transform group-hover:translate-x-1"
+            />
+          </span>
+        </div>
+      </div>
+    </article>
   );
 };

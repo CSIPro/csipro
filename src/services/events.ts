@@ -92,3 +92,121 @@ export const fetchPopulatedEvents = async (
 
   return events.data;
 };
+
+// Every event, for the events page: the lab has few, so filtering, sorting
+// and paging happen here instead of in several CMS queries. Next caches the
+// request, so the header and the list share it.
+const fetchAllEvents = async () => {
+  const res = await fetch(`${API_URL}/eventos?depth=2&limit=100`, {
+    next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },
+  });
+
+  if (!res.ok) return null;
+
+  const parsed = PopulatedPaginatedEventsResponse.safeParse(await res.json());
+  if (!parsed.success) return null;
+
+  return parsed.data.docs;
+};
+
+const eventTimes = (event: PopulatedEvent) =>
+  event.fechas_horas.map((date) => new Date(date.fecha_hora).getTime());
+
+// Upcoming: at least one date still ahead (this includes ongoing events).
+const isUpcoming = (event: PopulatedEvent, now: number) =>
+  eventTimes(event).some((time) => time > now);
+
+// What the events page header needs: the next event to come (if any), how
+// many have already happened, and which kinds of events the lab runs.
+export const fetchEventsOverview = async () => {
+  const events = await fetchAllEvents();
+  if (!events) return null;
+
+  const now = Date.now();
+
+  // The soonest event that still has a date ahead.
+  const upcoming = events
+    .map((event) => ({
+      event,
+      nextDate: Math.min(...eventTimes(event).filter((time) => time > now)),
+    }))
+    .filter(({ nextDate }) => Number.isFinite(nextDate))
+    .sort((a, b) => a.nextDate - b.nextDate)[0];
+
+  return {
+    next: upcoming
+      ? { event: upcoming.event, date: new Date(upcoming.nextDate) }
+      : null,
+    completed: events.filter((event) => !isUpcoming(event, now)).length,
+    types: Array.from(new Set(events.map((event) => event.tipo))),
+  };
+};
+
+export const EVENT_STATUSES = ["proximos", "finalizados"] as const;
+export type EventStatus = (typeof EVENT_STATUSES)[number];
+
+interface EventsQuery {
+  status?: EventStatus;
+  /** Event types as written in the URL, compared without case. */
+  types?: Array<string>;
+  /** Newest first unless "antiguos". */
+  sort?: "antiguos";
+  page: number;
+  perPage: number;
+}
+
+// The events list with its filters applied, plus the counts for the status
+// tabs (which follow the type filter, so they always match what you'd see).
+export const fetchFilteredEvents = async ({
+  status,
+  types: pickedTypes = [],
+  sort,
+  page,
+  perPage,
+}: EventsQuery) => {
+  const events = (await fetchAllEvents()) ?? [];
+  const now = Date.now();
+
+  const picked = pickedTypes.map((type) => type.toLowerCase());
+  const ofType =
+    picked.length > 0
+      ? events.filter((event) => picked.includes(event.tipo.toLowerCase()))
+      : events;
+
+  const counts = {
+    all: ofType.length,
+    proximos: ofType.filter((event) => isUpcoming(event, now)).length,
+    finalizados: ofType.filter((event) => !isUpcoming(event, now)).length,
+  };
+
+  const filtered = ofType.filter((event) =>
+    status === "proximos"
+      ? isUpcoming(event, now)
+      : status === "finalizados"
+        ? !isUpcoming(event, now)
+        : true,
+  );
+
+  // By each event's last date, the same date the list used before.
+  const lastDate = (event: PopulatedEvent) => Math.max(...eventTimes(event));
+  filtered.sort((a, b) =>
+    sort === "antiguos" ? lastDate(a) - lastDate(b) : lastDate(b) - lastDate(a),
+  );
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  const currentPage = Math.min(page, totalPages);
+
+  return {
+    docs: filtered.slice((currentPage - 1) * perPage, currentPage * perPage),
+    counts,
+    currentPage,
+    totalPages,
+    // Every type with how many events it has, for the filter menu.
+    types: Array.from(new Set(events.map((event) => event.tipo))).map(
+      (type) => ({
+        type,
+        count: events.filter((event) => event.tipo === type).length,
+      }),
+    ),
+  };
+};

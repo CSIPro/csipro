@@ -85,3 +85,29 @@ export const LinkedIn: FC<SocialProps> = ({ className }) => (
 export const GitHub: FC<SocialProps> = ({ className }) => (
   <SocialLink variant="github" className={cn(className)} />
 );
+
+// All the lab's networks as round, bordered buttons, so they read as
+// something to tap.
+export const SocialButtons: FC<{
+  className?: string;
+  "aria-label"?: string;
+}> = ({ className, "aria-label": label = "Redes sociales" }) => (
+  <ul
+    aria-label={label}
+    className={cn("flex items-center justify-center gap-3", className)}
+  >
+    {Object.entries(socials).map(([key, social]) => (
+      <li key={key}>
+        <Link
+          href={social.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={social.alt}
+          className="flex size-11 items-center justify-center rounded-full border border-primary-light/45 bg-[#1a1530] text-primary-light transition-colors hover:border-primary-light hover:bg-[#2a1f4d] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
+        >
+          <social.icon className="size-[18px] fill-current" />
+        </Link>
+      </li>
+    ))}
+  </ul>
+);
