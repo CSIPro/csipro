@@ -1,3 +1,4 @@
+import { matchesSearch } from "@/lib/text";
 import { API_URL } from "@/lib/utils";
 import { generateEmptyResponse } from "@/models/cms-response";
 import {
@@ -145,8 +146,19 @@ export const fetchEventsOverview = async () => {
 export const EVENT_STATUSES = ["proximos", "finalizados"] as const;
 export type EventStatus = (typeof EVENT_STATUSES)[number];
 
+// Everything a visitor might type to find an event.
+const searchableText = (event: PopulatedEvent) =>
+  [
+    event.titulo,
+    event.tipo,
+    event.lugar,
+    ...event.participantes.map((member) => member.short_name),
+  ].join(" ");
+
 interface EventsQuery {
-  status?: EventStatus;
+  /** Free text matched against title, type, place and organizers. */
+  query?: string;
+  statuses?: Array<EventStatus>;
   /** Event types as written in the URL, compared without case. */
   types?: Array<string>;
   /** Newest first unless "antiguos". */
@@ -155,10 +167,12 @@ interface EventsQuery {
   perPage: number;
 }
 
-// The events list with its filters applied, plus the counts for the status
-// tabs (which follow the type filter, so they always match what you'd see).
+// The events list with its search and filters applied, plus the counts for
+// the menu (which follow the search and type filter, so they match what
+// you'd see).
 export const fetchFilteredEvents = async ({
-  status,
+  query = "",
+  statuses = [],
   types: pickedTypes = [],
   sort,
   page,
@@ -167,11 +181,15 @@ export const fetchFilteredEvents = async ({
   const events = (await fetchAllEvents()) ?? [];
   const now = Date.now();
 
+  const matching = events.filter((event) =>
+    matchesSearch(searchableText(event), query),
+  );
+
   const picked = pickedTypes.map((type) => type.toLowerCase());
   const ofType =
     picked.length > 0
-      ? events.filter((event) => picked.includes(event.tipo.toLowerCase()))
-      : events;
+      ? matching.filter((event) => picked.includes(event.tipo.toLowerCase()))
+      : matching;
 
   const counts = {
     all: ofType.length,
@@ -179,13 +197,15 @@ export const fetchFilteredEvents = async ({
     finalizados: ofType.filter((event) => !isUpcoming(event, now)).length,
   };
 
-  const filtered = ofType.filter((event) =>
-    status === "proximos"
-      ? isUpcoming(event, now)
-      : status === "finalizados"
-        ? !isUpcoming(event, now)
-        : true,
-  );
+  // Both statuses, or none, means every event.
+  const filtered =
+    statuses.length === 1
+      ? ofType.filter((event) =>
+          statuses[0] === "proximos"
+            ? isUpcoming(event, now)
+            : !isUpcoming(event, now),
+        )
+      : [...ofType];
 
   // By each event's last date, the same date the list used before.
   const lastDate = (event: PopulatedEvent) => Math.max(...eventTimes(event));
@@ -205,7 +225,7 @@ export const fetchFilteredEvents = async ({
     types: Array.from(new Set(events.map((event) => event.tipo))).map(
       (type) => ({
         type,
-        count: events.filter((event) => event.tipo === type).length,
+        count: matching.filter((event) => event.tipo === type).length,
       }),
     ),
   };

@@ -1,3 +1,4 @@
+import { matchesSearch } from "@/lib/text";
 import { API_URL } from "@/lib/utils";
 import {
   createResponseSchema,
@@ -188,4 +189,97 @@ export const countMembers = async () => {
   }
 
   return countsParse.data;
+};
+
+// Every member, for the Nosotros list: the lab is small, so the search
+// (which ignores accents, unlike the CMS), filters, sorting and paging
+// happen here. Next caches the request.
+const fetchAllMembers = async () => {
+  const res = await fetch(`${API_URL}/miembros?depth=2&limit=200`, {
+    next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },
+  });
+
+  if (!res.ok) return [];
+
+  const parsed = PopulatedPaginatedMembersResponse.safeParse(await res.json());
+  if (!parsed.success) return [];
+
+  return parsed.data.docs;
+};
+
+// Everything a visitor might type to find someone.
+const searchableText = (member: PopulatedMember) =>
+  [
+    member.nombres,
+    member.apellidos,
+    member.short_name,
+    typeof member.cargo === "string" ? member.cargo : member.cargo?.nombre,
+    member.carrera?.nombre,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+interface FilteredMembersQuery {
+  /** Free text matched against names, position and degree. */
+  query?: string;
+  statuses?: Array<MemberStatus>;
+  sort?: MemberSort;
+  page: number;
+  perPage: number;
+}
+
+// The members list with its search and filters applied, plus the counts
+// for the status options (which follow the search, so they match what
+// you'd see).
+export const fetchFilteredMembers = async ({
+  query = "",
+  statuses = [],
+  sort,
+  page,
+  perPage,
+}: FilteredMembersQuery) => {
+  const members = await fetchAllMembers();
+
+  const matching = members.filter((member) =>
+    matchesSearch(searchableText(member), query),
+  );
+
+  const counts = {
+    all: matching.length,
+    ...(Object.fromEntries(
+      MEMBER_STATUSES.map((status) => [
+        status,
+        matching.filter((member) => member.estado === status).length,
+      ]),
+    ) as Record<MemberStatus, number>),
+  };
+
+  const filtered =
+    statuses.length > 0
+      ? matching.filter((member) => statuses.includes(member.estado))
+      : [...matching];
+
+  // Without a sort, keep the CMS order. Members without a join date go last.
+  const joined = (member: PopulatedMember) =>
+    member.fecha_entrada ? new Date(member.fecha_entrada).getTime() : null;
+  if (sort === "nombre") {
+    filtered.sort((a, b) => a.short_name.localeCompare(b.short_name, "es"));
+  } else if (sort === "recientes" || sort === "antiguos") {
+    filtered.sort((a, b) => {
+      const [first, second] = [joined(a), joined(b)];
+      if (first === null) return second === null ? 0 : 1;
+      if (second === null) return -1;
+      return sort === "recientes" ? second - first : first - second;
+    });
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  const currentPage = Math.min(page, totalPages);
+
+  return {
+    docs: filtered.slice((currentPage - 1) * perPage, currentPage * perPage),
+    counts,
+    currentPage,
+    totalPages,
+  };
 };

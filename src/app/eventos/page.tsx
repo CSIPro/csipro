@@ -1,10 +1,11 @@
 import { BellRing, CalendarSearch } from "lucide-react";
 import { Metadata } from "next";
 
+import { HeroBackdrop } from "@/components/decorations/hero-backdrop";
 import { EmptyState } from "@/components/empty-state/empty-state";
 import { EventsGrid } from "@/components/events-section/events-grid";
 import { EventsHero } from "@/components/events-section/events-hero";
-import { FilterTabs } from "@/components/filters/filter-tabs";
+import { SearchInput } from "@/components/filters/search-input";
 import { SortMenu } from "@/components/filters/sort-menu";
 import { Navbar } from "@/components/navbar/navbar";
 import { Section } from "@/components/section/section";
@@ -17,6 +18,7 @@ import {
 } from "@/constants/metadata";
 import {
   EVENT_STATUSES,
+  EventStatus,
   fetchEventsOverview,
   fetchFilteredEvents,
 } from "@/services/events";
@@ -53,6 +55,7 @@ export default async function EventsPage({
 }: {
   searchParams?: {
     page?: string;
+    q?: string;
     estado?: string;
     tipo?: string;
     orden?: string;
@@ -60,10 +63,14 @@ export default async function EventsPage({
 }) {
   const requestedPage = Math.floor(Number(searchParams?.page));
   // Ignore unknown values instead of filtering by them.
-  const status = EVENT_STATUSES.find((s) => s === searchParams?.estado);
+  const statuses = (searchParams?.estado?.split(",") ?? []).filter(
+    (value): value is EventStatus =>
+      (EVENT_STATUSES as ReadonlyArray<string>).includes(value),
+  );
   const [events, overview] = await Promise.all([
     fetchFilteredEvents({
-      status,
+      query: searchParams?.q,
+      statuses,
       types: searchParams?.tipo?.split(",").filter(Boolean),
       sort: searchParams?.orden === "antiguos" ? "antiguos" : undefined,
       page: requestedPage >= 1 ? requestedPage : 1,
@@ -91,16 +98,7 @@ export default async function EventsPage({
       <Navbar titles={["TECH", "INSIGHTS", "TALKS", "WORKSHOPS", "EVENTS"]} />
       <main className="w-full">
         <Section>
-          {/* Grid and glow centered behind the title, fading out on every
-              side so the hero doesn't end in a hard line. */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 overflow-hidden"
-          >
-            <div className="absolute inset-0 bg-[linear-gradient(#3b2f58_1px,transparent_1px),linear-gradient(90deg,#3b2f58_1px,transparent_1px)] opacity-60 [background-size:35px_35px] [mask-image:radial-gradient(ellipse_70%_75%_at_50%_45%,black_25%,transparent_75%)]" />
-            <div className="absolute left-1/2 top-[40%] h-[26rem] w-[min(56rem,100%)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(95,54,190,0.5),transparent)] blur-2xl" />
-          </div>
-
+          <HeroBackdrop />
           <EventsHero overview={overview} />
         </Section>
         <Section innerClassName="gap-12 pb-16 pt-8 lg:gap-16 lg:pt-12">
@@ -109,27 +107,28 @@ export default async function EventsPage({
           </SectionTitle>
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 sm:px-10 lg:px-12">
             <div className="flex items-center justify-between gap-2">
-              <FilterTabs
-                param="estado"
-                options={statusFilters}
-                allCount={events.counts.all}
-                label="Estado del evento"
+              <SearchInput
+                placeholder="Buscar por nombre, lugar u organizador…"
+                label="Buscar eventos"
               />
               <SortMenu
                 param="orden"
                 options={SORT_OPTIONS}
                 label="Ordenar"
-                filter={
-                  typeFilters.length > 1
-                    ? { param: "tipo", label: "Tipo", options: typeFilters }
-                    : undefined
-                }
+                filters={[
+                  ...(typeFilters.length > 1
+                    ? [{ param: "tipo", label: "Tipo", options: typeFilters }]
+                    : []),
+                  { param: "estado", label: "Estado", options: statusFilters },
+                ]}
               />
             </div>
 
             {events.docs.length > 0 ? (
               <EventsGrid events={events.docs} />
-            ) : status === "proximos" ? (
+            ) : statuses.length === 1 &&
+              statuses[0] === "proximos" &&
+              !searchParams?.q ? (
               <EmptyState
                 icon={BellRing}
                 title="Aún no hay eventos próximos"
@@ -138,8 +137,12 @@ export default async function EventsPage({
             ) : (
               <EmptyState
                 icon={CalendarSearch}
-                title="No hay eventos con estos filtros"
-                description="Prueba con otro estado o quita algún tipo en el menú de filtros."
+                title={
+                  searchParams?.q
+                    ? `No encontramos eventos para “${searchParams.q}”`
+                    : "No hay eventos con estos filtros"
+                }
+                description="Prueba con otras palabras o quita algún filtro del menú."
               />
             )}
 

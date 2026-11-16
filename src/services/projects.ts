@@ -1,3 +1,4 @@
+import { matchesSearch } from "@/lib/text";
 import { API_URL } from "@/lib/utils";
 import { generateEmptyResponse } from "@/models/cms-response";
 import {
@@ -112,4 +113,117 @@ export const countProjects = async () => {
   }
 
   return countsParse.data;
+};
+
+// Every project, for the projects page: the lab has few, so filtering,
+// sorting and paging happen here. Next caches the request, so the header and
+// the list share it.
+const fetchAllProjects = async () => {
+  const res = await fetch(`${API_URL}/proyectos?depth=2&limit=100`, {
+    next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },
+  });
+
+  if (!res.ok) return [];
+
+  const parsed = PopulatedPaginatedProjectsResponse.safeParse(await res.json());
+  if (!parsed.success) return [];
+
+  return parsed.data.docs;
+};
+
+// URL value → CMS status, in the order the tabs show them.
+export const PROJECT_STATUS_FILTERS = {
+  "en-proceso": "Activo",
+  finalizados: "Finalizado",
+  "en-pausa": "Inactivo",
+} as const satisfies Record<string, PopulatedProject["estado"]>;
+export type ProjectStatusFilter = keyof typeof PROJECT_STATUS_FILTERS;
+
+// Everything a visitor might type to find a project.
+const searchableText = (project: PopulatedProject) =>
+  [
+    project.nombre,
+    project.subtitulo,
+    project.tipo_sistema,
+    ...project.tecnologias.map(({ tecnologia }) => tecnologia.nombre),
+    ...project.participantes.map(({ miembro }) => miembro.short_name),
+  ].join(" ");
+
+interface ProjectsQuery {
+  /** Free text matched against name, subtitle, technologies and members. */
+  query?: string;
+  statuses?: Array<ProjectStatusFilter>;
+  /** System types as written in the URL (lowercase), e.g. "aplicación web". */
+  types?: Array<string>;
+  /** Newest first unless "antiguos". */
+  sort?: "antiguos";
+  page: number;
+  perPage: number;
+}
+
+// The projects list with its search and filters applied, plus the counts
+// for the status options (which follow the search and type filter, so they
+// match what you'd see) and the header summary.
+export const fetchFilteredProjects = async ({
+  query = "",
+  statuses = [],
+  types: pickedTypes = [],
+  sort,
+  page,
+  perPage,
+}: ProjectsQuery) => {
+  const projects = await fetchAllProjects();
+
+  const countByStatus = (list: Array<PopulatedProject>) => ({
+    all: list.length,
+    ...(Object.fromEntries(
+      Object.entries(PROJECT_STATUS_FILTERS).map(([key, value]) => [
+        key,
+        list.filter((project) => project.estado === value).length,
+      ]),
+    ) as Record<ProjectStatusFilter, number>),
+  });
+
+  const matching = projects.filter((project) =>
+    matchesSearch(searchableText(project), query),
+  );
+
+  const picked = pickedTypes.map((type) => type.toLowerCase());
+  const ofType =
+    picked.length > 0
+      ? matching.filter((project) =>
+          picked.includes(project.tipo_sistema.toLowerCase()),
+        )
+      : matching;
+
+  const wanted = statuses.map((status) => PROJECT_STATUS_FILTERS[status]);
+  const filtered =
+    wanted.length > 0
+      ? ofType.filter((project) => wanted.includes(project.estado))
+      : [...ofType];
+
+  const start = (project: PopulatedProject) =>
+    new Date(project.fecha_inicio).getTime();
+  filtered.sort((a, b) =>
+    sort === "antiguos" ? start(a) - start(b) : start(b) - start(a),
+  );
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  const currentPage = Math.min(page, totalPages);
+
+  return {
+    docs: filtered.slice((currentPage - 1) * perPage, currentPage * perPage),
+    counts: countByStatus(ofType),
+    // The header summary always describes every project.
+    totals: countByStatus(projects),
+    currentPage,
+    totalPages,
+    types: Array.from(new Set(projects.map((p) => p.tipo_sistema))).map(
+      (type) => ({
+        type,
+        // Follows the search, like the status counts.
+        count: matching.filter((p) => p.tipo_sistema === type).length,
+      }),
+    ),
+  };
 };

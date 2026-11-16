@@ -1,12 +1,19 @@
 "use client";
 
 import { ArrowDownWideNarrow, Check } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { FC, useEffect, useId, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
 import { FilterOption } from "./filter-tabs";
 import { useSearchParam } from "./use-search-param";
+
+export interface MenuFilter {
+  param: string;
+  label: string;
+  options: Array<FilterOption>;
+}
 
 interface Props {
   /** URL search param this control writes. Defaults to "orden". */
@@ -15,14 +22,11 @@ interface Props {
   options: Array<FilterOption>;
   label?: string;
   /**
-   * Optional multi-select filter listed below the sort orders, e.g. event
-   * types. Its param holds the picked values separated by commas.
+   * Optional multi-select filters listed below the sort orders, each in its
+   * own section (e.g. type, status). Each param holds the picked values
+   * separated by commas.
    */
-  filter?: {
-    param: string;
-    label: string;
-    options: Array<FilterOption>;
-  };
+  filters?: Array<MenuFilter>;
   className?: string;
 }
 
@@ -32,21 +36,16 @@ export const SortMenu: FC<Props> = ({
   param = "orden",
   options,
   label = "Ordenar",
-  filter,
+  filters = [],
   className,
 }) => {
   const { value, setValue } = useSearchParam(param);
-  const filterParam = useSearchParam(filter?.param ?? "");
-  const picked = filter
-    ? (filterParam.value?.split(",").filter(Boolean) ?? [])
-    : [];
-
-  const togglePicked = (option: string) => {
-    const next = picked.includes(option)
-      ? picked.filter((item) => item !== option)
-      : [...picked, option];
-    filterParam.setValue(next.length > 0 ? next.join(",") : null);
-  };
+  const searchParams = useSearchParams();
+  // How many filter values are on, across every section, for the badge.
+  const picked = filters.flatMap(
+    (filter) =>
+      searchParams.get(filter.param)?.split(",").filter(Boolean) ?? [],
+  );
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -81,7 +80,9 @@ export const SortMenu: FC<Props> = ({
         aria-expanded={open}
         aria-controls={menuId}
         aria-label={`${label}: ${current.label}${
-          picked.length > 0 ? `, ${picked.length} filtros activos` : ""
+          picked.length > 0
+            ? `, ${picked.length} ${picked.length === 1 ? "filtro activo" : "filtros activos"}`
+            : ""
         }`}
         onClick={() => setOpen((isOpen) => !isOpen)}
         className={cn(
@@ -133,61 +134,78 @@ export const SortMenu: FC<Props> = ({
             );
           })}
 
-          {filter ? (
-            <>
-              <hr className="mx-2 my-1 border-white/10" />
-              <div className="flex items-center justify-between px-3 pb-1 pt-2">
-                <p className="text-xs text-white/45">{filter.label}</p>
-                {picked.length > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => filterParam.setValue(null)}
-                    className="text-xs text-primary-light hover:text-white"
-                  >
-                    Limpiar
-                  </button>
-                ) : null}
-              </div>
-              {filter.options.map((option) => {
-                const isPicked = picked.includes(option.value);
-
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="menuitemcheckbox"
-                    aria-checked={isPicked}
-                    // Stays open so several values can be picked in a row.
-                    onClick={() => togglePicked(option.value)}
-                    className={cn(
-                      "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-white/5 focus-visible:bg-white/5 focus-visible:outline-none",
-                      isPicked ? "text-white" : "text-white/70",
-                    )}
-                  >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "flex size-4 shrink-0 items-center justify-center rounded border transition-colors",
-                        isPicked
-                          ? "border-primary bg-primary text-white"
-                          : "border-primary-light/50",
-                      )}
-                    >
-                      {isPicked ? <Check size={12} strokeWidth={3} /> : null}
-                    </span>
-                    <span className="flex-1">{option.label}</span>
-                    {option.count !== undefined ? (
-                      <span className="text-xs tabular-nums text-white/40">
-                        {option.count}
-                      </span>
-                    ) : null}
-                  </button>
-                );
-              })}
-            </>
-          ) : null}
+          {filters.map((filter) => (
+            <FilterSection key={filter.param} filter={filter} />
+          ))}
         </div>
       ) : null}
     </div>
+  );
+};
+
+// One multi-select section of the menu, after a divider.
+const FilterSection: FC<{ filter: MenuFilter }> = ({ filter }) => {
+  const { value, setValue } = useSearchParam(filter.param);
+  const picked = value?.split(",").filter(Boolean) ?? [];
+
+  const toggle = (option: string) => {
+    const next = picked.includes(option)
+      ? picked.filter((item) => item !== option)
+      : [...picked, option];
+    setValue(next.length > 0 ? next.join(",") : null);
+  };
+
+  return (
+    <>
+      <hr className="mx-2 my-1 border-white/10" />
+      <div className="flex items-center justify-between px-3 pb-1 pt-2">
+        <p className="text-xs text-white/45">{filter.label}</p>
+        {picked.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => setValue(null)}
+            className="text-xs text-primary-light hover:text-white"
+          >
+            Limpiar
+          </button>
+        ) : null}
+      </div>
+      {filter.options.map((option) => {
+        const isPicked = picked.includes(option.value);
+
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={isPicked}
+            // Stays open so several values can be picked in a row.
+            onClick={() => toggle(option.value)}
+            className={cn(
+              "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-white/5 focus-visible:bg-white/5 focus-visible:outline-none",
+              isPicked ? "text-white" : "text-white/70",
+            )}
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "flex size-4 shrink-0 items-center justify-center rounded border transition-colors",
+                isPicked
+                  ? "border-primary bg-primary text-white"
+                  : "border-primary-light/50",
+              )}
+            >
+              {isPicked ? <Check size={12} strokeWidth={3} /> : null}
+            </span>
+            <span className="flex-1">{option.label}</span>
+            {option.count !== undefined ? (
+              <span className="text-xs tabular-nums text-white/40">
+                {option.count}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </>
   );
 };

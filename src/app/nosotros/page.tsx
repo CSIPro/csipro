@@ -1,8 +1,9 @@
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, UserSearch } from "lucide-react";
 import { Metadata } from "next";
 import { Suspense } from "react";
 
-import { FilterTabs } from "@/components/filters/filter-tabs";
+import { EmptyState } from "@/components/empty-state/empty-state";
+import { SearchInput } from "@/components/filters/search-input";
 import { SortMenu } from "@/components/filters/sort-menu";
 import { GlowContainer, Glow } from "@/components/glow/glow";
 import GradientBackground from "@/components/gradient-background/gradient-background";
@@ -30,11 +31,11 @@ import {
   generateMetaTitle,
 } from "@/constants/metadata";
 import {
-  countMembers,
-  fetchPopulatedMembers,
+  fetchFilteredMembers,
   MEMBER_SORTS,
   MEMBER_STATUSES,
   MemberSort,
+  MemberStatus,
 } from "@/services/members";
 
 export const metadata: Metadata = {
@@ -55,7 +56,7 @@ export const metadata: Metadata = {
 const MEMBERS_PER_PAGE = 12;
 const MEMBERS_SECTION_ID = "nuestro-equipo";
 
-const STATUS_FILTERS = [
+const STATUS_FILTERS: Array<{ value: MemberStatus; label: string }> = [
   { value: "activo", label: "Activos" },
   { value: "egresado", label: "Egresados" },
 ];
@@ -108,24 +109,28 @@ const HERO_PHOTOS: Array<CollagePhoto> = [
 export default async function AboutUsPage({
   searchParams,
 }: {
-  searchParams?: { page?: string; estado?: string; orden?: string };
+  searchParams?: { page?: string; q?: string; estado?: string; orden?: string };
 }) {
   const requestedPage = Math.floor(Number(searchParams?.page));
-  const currentPage = requestedPage >= 1 ? requestedPage : 1;
-  // Ignore unknown values instead of sending them to the CMS.
-  const status = MEMBER_STATUSES.find((s) => s === searchParams?.estado);
+  // Ignore unknown values instead of filtering by them.
+  const statuses = (searchParams?.estado?.split(",") ?? []).filter(
+    (value): value is MemberStatus =>
+      (MEMBER_STATUSES as ReadonlyArray<string>).includes(value),
+  );
   const sort = Object.keys(MEMBER_SORTS).find(
     (s) => s === searchParams?.orden,
   ) as MemberSort | undefined;
-  const [members, counts] = await Promise.all([
-    fetchPopulatedMembers(MEMBERS_PER_PAGE, currentPage, { status, sort }),
-    countMembers(),
-  ]);
+  const members = await fetchFilteredMembers({
+    query: searchParams?.q,
+    statuses,
+    sort,
+    page: requestedPage >= 1 ? requestedPage : 1,
+    perPage: MEMBERS_PER_PAGE,
+  });
   const statusFilters = STATUS_FILTERS.map((filter) => ({
     ...filter,
-    count: filter.value === "activo" ? counts.active : counts.graduated,
+    count: members.counts[filter.value],
   }));
-  const totalPages = Math.ceil(members.totalDocs / MEMBERS_PER_PAGE);
 
   return (
     <>
@@ -209,21 +214,44 @@ export default async function AboutUsPage({
         </div> */}
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 sm:px-10 lg:px-12">
             <div className="flex items-center justify-between gap-2">
-              <FilterTabs
-                param="estado"
-                options={statusFilters}
-                allCount={counts.active + counts.graduated + counts.inactive}
+              <SearchInput
+                placeholder="Buscar por nombre, puesto o carrera…"
+                label="Buscar miembros"
               />
-              <SortMenu param="orden" options={SORT_OPTIONS} />
+              <SortMenu
+                param="orden"
+                options={SORT_OPTIONS}
+                filters={[
+                  { param: "estado", label: "Estado", options: statusFilters },
+                ]}
+              />
             </div>
-            <MembersGrid members={members.docs} />
-            {totalPages > 1 ? (
+            {members.docs.length > 0 ? (
+              <MembersGrid members={members.docs} />
+            ) : (
+              <EmptyState
+                icon={UserSearch}
+                title={
+                  searchParams?.q
+                    ? `No encontramos a nadie para “${searchParams.q}”`
+                    : "No hay miembros con estos filtros"
+                }
+                description="Prueba con otras palabras o quita algún filtro del menú."
+              />
+            )}
+            {members.totalPages > 1 ? (
               <SectionPagination
                 className="pt-4"
-                currentPage={currentPage}
-                totalPages={totalPages}
-                prevPage={members.prevPage}
-                nextPage={members.nextPage}
+                currentPage={members.currentPage}
+                totalPages={members.totalPages}
+                prevPage={
+                  members.currentPage > 1 ? members.currentPage - 1 : null
+                }
+                nextPage={
+                  members.currentPage < members.totalPages
+                    ? members.currentPage + 1
+                    : null
+                }
                 scrollId={MEMBERS_SECTION_ID}
               />
             ) : null}
