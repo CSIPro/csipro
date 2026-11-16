@@ -15,6 +15,7 @@ import { FC } from "react";
 import { Chip, ChipIcon, ChipLabel } from "@/components/chip/chip";
 import { DotOrbit } from "@/components/decorations/dot-orbit";
 import { RocketTrail } from "@/components/decorations/rocket-trail";
+import { MaskIcon, SocialButton } from "@/components/socials/socials";
 import { Button } from "@/components/ui/button";
 import { accentGradient } from "@/constants/accent-colors";
 import { hasText } from "@/lib/text";
@@ -149,26 +150,20 @@ export const ProfileHero: FC<Props> = ({ member }) => {
             ) : null}
 
             {member.redes.length > 0 ? (
-              <div className="-mx-2 flex items-center">
+              <ul
+                aria-label={`Redes de ${member.nombres}`}
+                className="flex items-center gap-3"
+              >
                 {member.redes.map((social) => (
-                  <Link
-                    key={social.id}
-                    href={social.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={social.red.nombre}
-                    className="p-2 opacity-80 transition-opacity hover:opacity-100"
-                  >
-                    <Image
-                      src={`${CMS_URL}${social.red.logo_monocromatico.url}`}
-                      alt=""
-                      width={24}
-                      height={24}
-                      className="size-5 object-contain"
-                    />
-                  </Link>
+                  <li key={social.id}>
+                    <SocialButton href={social.link} label={social.red.nombre}>
+                      <MaskIcon
+                        src={`${CMS_URL}${social.red.logo_monocromatico.url}`}
+                      />
+                    </SocialButton>
+                  </li>
                 ))}
-              </div>
+              </ul>
             ) : null}
           </div>
         ) : null}

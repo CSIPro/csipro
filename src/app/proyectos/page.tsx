@@ -1,6 +1,7 @@
 import { FolderSearch } from "lucide-react";
 import { Metadata } from "next";
 
+import { AmbientGlows, Glow } from "@/components/decorations/ambient-glows";
 import { HeroBackdrop } from "@/components/decorations/hero-backdrop";
 import { EmptyState } from "@/components/empty-state/empty-state";
 import { SearchInput } from "@/components/filters/search-input";
@@ -43,6 +44,15 @@ const PROJECTS_SECTION_ID = "proyectos";
 const SORT_OPTIONS = [
   { value: "", label: "Más recientes" },
   { value: "antiguos", label: "Más antiguos" },
+];
+
+// Purple and magenta light from the left, orange and violet from the right,
+// both below the search and filter row.
+const LIST_GLOWS: Array<Glow> = [
+  { color: "purple", x: 12, y: 38, size: 42, opacity: 0.55 },
+  { color: "magenta", x: 16, y: 55, size: 32, opacity: 0.6 },
+  { color: "orange", x: 88, y: 55, size: 34, opacity: 0.45 },
+  { color: "violet", x: 85, y: 68, size: 28, opacity: 0.45 },
 ];
 
 const STATUS_LABELS: Record<ProjectStatusFilter, string> = {
@@ -102,7 +112,11 @@ export default async function ProjectsPage({
           <ProjectsHero totals={projects.totals} />
         </Section>
 
-        <Section innerClassName="gap-12 pb-16 pt-8 lg:gap-16 lg:pt-12">
+        <Section
+          className="isolate"
+          innerClassName="gap-12 pb-16 pt-8 lg:gap-16 lg:pt-12"
+        >
+          <AmbientGlows glows={LIST_GLOWS} />
           <SectionTitle id={PROJECTS_SECTION_ID} className="scroll-mt-24">
             PROYECTOS
           </SectionTitle>

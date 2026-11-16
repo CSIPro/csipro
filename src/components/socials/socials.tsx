@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FC } from "react";
+import { CSSProperties, FC, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -86,8 +86,46 @@ export const GitHub: FC<SocialProps> = ({ className }) => (
   <SocialLink variant="github" className={cn(className)} />
 );
 
-// All the lab's networks as round, bordered buttons, so they read as
-// something to tap.
+// One round, bordered link to a social network, so it reads as something
+// to tap. The icon takes the button's color (purple, white on hover).
+export const SocialButton: FC<{
+  href: string;
+  label: string;
+  children: ReactNode;
+}> = ({ href, label, children }) => (
+  <Link
+    href={href}
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label={label}
+    className="flex size-11 items-center justify-center rounded-full border border-primary-light/45 bg-[#1a1530] text-primary-light transition-colors hover:border-primary-light hover:bg-[#2a1f4d] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
+  >
+    {children}
+  </Link>
+);
+
+// A monochrome logo from the CMS drawn in the current text color, so CMS
+// icons match the built-in ones inside a SocialButton.
+export const MaskIcon: FC<{ src: string; className?: string }> = ({
+  src,
+  className,
+}) => (
+  <span
+    aria-hidden
+    className={cn("block size-[18px] bg-current", className)}
+    style={
+      {
+        // Luminance, like MonoTechChip: white parts take the color and
+        // dark parts are cut out, so letters inside a logo stay readable.
+        WebkitMask: `url(${src}) center / contain no-repeat`,
+        mask: `url(${src}) center / contain no-repeat luminance`,
+        WebkitMaskSourceType: "luminance",
+      } as CSSProperties
+    }
+  />
+);
+
+// All the lab's networks as round buttons.
 export const SocialButtons: FC<{
   className?: string;
   "aria-label"?: string;
@@ -98,15 +136,9 @@ export const SocialButtons: FC<{
   >
     {Object.entries(socials).map(([key, social]) => (
       <li key={key}>
-        <Link
-          href={social.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={social.alt}
-          className="flex size-11 items-center justify-center rounded-full border border-primary-light/45 bg-[#1a1530] text-primary-light transition-colors hover:border-primary-light hover:bg-[#2a1f4d] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
-        >
+        <SocialButton href={social.url} label={social.alt}>
           <social.icon className="size-[18px] fill-current" />
-        </Link>
+        </SocialButton>
       </li>
     ))}
   </ul>

@@ -6,6 +6,7 @@ import {
   CreativeTeamCard,
   CreativeTeamMember,
 } from "@/components/creative-team-card/creative-team-card";
+import { AmbientGlows, Glow } from "@/components/decorations/ambient-glows";
 import { DotCanvas } from "@/components/dot-canvas/dot-canvas";
 import { MissionCard } from "@/components/mission-card/mission-card";
 import { Navbar } from "@/components/navbar/navbar";
@@ -146,6 +147,15 @@ const CREATIVE_TEAM: Array<CreativeTeamMember> = [
   },
 ];
 
+// Light behind the team cards: violet and magenta on the left, purple and
+// orange on the right, a little offset so the sides don't mirror.
+const TEAM_GLOWS: Array<Glow> = [
+  { color: "violet", x: 8, y: 35, size: 34, opacity: 0.45 },
+  { color: "magenta", x: 12, y: 70, size: 28, opacity: 0.5 },
+  { color: "purple", x: 92, y: 50, size: 38, opacity: 0.5 },
+  { color: "orange", x: 88, y: 78, size: 26, opacity: 0.3 },
+];
+
 export default async function Page() {
   return (
     <>
@@ -194,7 +204,8 @@ export default async function Page() {
           </div>
         </Section>
 
-        <Section>
+        <Section className="isolate">
+          <AmbientGlows glows={TEAM_GLOWS} />
           <SectionTitle> EQUIPO CREATIVO </SectionTitle>
           <ul className="mx-auto flex w-full max-w-6xl flex-wrap justify-center gap-4 px-6 pb-12 sm:px-10 lg:gap-6 lg:px-12">
             {CREATIVE_TEAM.map((member) => (

@@ -85,13 +85,13 @@ export const ProjectListCard: FC<{ project: PopulatedProject }> = ({
       </div>
 
       <div className="flex flex-1 flex-col gap-2 px-4 pb-4">
-        {/* Logo on the image's bottom edge, status beside it: the cover's
-            top is left clear because many covers have their title there. */}
-        <div className="flex items-end justify-between gap-3">
-          {/* The logo sits on the image's bottom edge; it needs its own layer
-              because the image box is positioned and would paint over it. */}
+        {/* Logo and status both sit on the image's bottom edge, centered on
+            it; the cover's top stays clear because many covers have their
+            title there. The row needs its own layer, or the positioned image
+            box would paint over it; clicks pass through to the card link. */}
+        <div className="pointer-events-none relative z-10 -mt-6 flex items-center justify-between gap-3">
           <div
-            className="pointer-events-none relative z-10 -mt-6 flex size-12 items-center justify-center rounded-xl bg-primary p-1.5 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.8)] ring-1 ring-white/15"
+            className="flex size-12 items-center justify-center rounded-xl bg-primary p-1.5 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.8)] ring-1 ring-white/15"
             style={{ backgroundColor: project.color ?? undefined }}
           >
             {logo ? (
@@ -108,7 +108,7 @@ export const ProjectListCard: FC<{ project: PopulatedProject }> = ({
           </div>
           <ProjectStatusChip
             status={project.estado}
-            className="px-2.5 py-0.5 [&_span:last-child]:text-xs"
+            className="bg-background/90 px-2.5 py-0.5 backdrop-blur [&_span:last-child]:text-xs"
           />
         </div>
 

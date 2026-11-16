@@ -2,6 +2,10 @@ import { Users } from "lucide-react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import {
+  AmbientGlows,
+  type Glow as AmbientGlow,
+} from "@/components/decorations/ambient-glows";
 import { EmptyState } from "@/components/empty-state/empty-state";
 import { GlowContainer, Glow } from "@/components/glow/glow";
 import GradientBackground from "@/components/gradient-background/gradient-background";
@@ -61,6 +65,14 @@ export async function generateMetadata({
   };
 }
 
+// Light behind the info cards: purple on the left, magenta and orange on
+// the right, below the section title.
+const INFO_GLOWS: Array<AmbientGlow> = [
+  { color: "purple", x: 10, y: 55, size: 34, opacity: 0.5 },
+  { color: "magenta", x: 90, y: 50, size: 30, opacity: 0.5 },
+  { color: "orange", x: 86, y: 75, size: 22, opacity: 0.3 },
+];
+
 export default async function Page({ params }: { params: { slug: string } }) {
   const member = await fetchMember(params.slug);
 
@@ -90,7 +102,11 @@ export default async function Page({ params }: { params: { slug: string } }) {
           <ProfileAbout member={member} />
         </Section>
 
-        <Section innerClassName="gap-12 pb-8 pt-8 lg:gap-16 lg:pt-12">
+        <Section
+          className="isolate"
+          innerClassName="gap-12 pb-8 pt-8 lg:gap-16 lg:pt-12"
+        >
+          <AmbientGlows glows={INFO_GLOWS} />
           <SectionTitle>INFORMACIÓN</SectionTitle>
           <ProfileInfo member={member} />
         </Section>

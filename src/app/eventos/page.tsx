@@ -1,6 +1,7 @@
 import { BellRing, CalendarSearch } from "lucide-react";
 import { Metadata } from "next";
 
+import { AmbientGlows, Glow } from "@/components/decorations/ambient-glows";
 import { HeroBackdrop } from "@/components/decorations/hero-backdrop";
 import { EmptyState } from "@/components/empty-state/empty-state";
 import { EventsGrid } from "@/components/events-section/events-grid";
@@ -39,6 +40,15 @@ export const metadata: Metadata = {
 
 const EVENTS_PER_PAGE = 9;
 const EVENTS_SECTION_ID = "eventos";
+
+// Mirrored from Proyectos so each page feels its own: warm light on the
+// left, cool on the right, all below the search and filter row.
+const LIST_GLOWS: Array<Glow> = [
+  { color: "orange", x: 10, y: 50, size: 32, opacity: 0.4 },
+  { color: "magenta", x: 14, y: 66, size: 28, opacity: 0.55 },
+  { color: "purple", x: 90, y: 45, size: 40, opacity: 0.55 },
+  { color: "cyan", x: 86, y: 62, size: 24, opacity: 0.25 },
+];
 
 // The first option is the default (newest first) and clears the param.
 const SORT_OPTIONS = [
@@ -101,7 +111,11 @@ export default async function EventsPage({
           <HeroBackdrop />
           <EventsHero overview={overview} />
         </Section>
-        <Section innerClassName="gap-12 pb-16 pt-8 lg:gap-16 lg:pt-12">
+        <Section
+          className="isolate"
+          innerClassName="gap-12 pb-16 pt-8 lg:gap-16 lg:pt-12"
+        >
+          <AmbientGlows glows={LIST_GLOWS} />
           <SectionTitle id={EVENTS_SECTION_ID} className="scroll-mt-24">
             EVENTOS
           </SectionTitle>

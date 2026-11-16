@@ -6,9 +6,24 @@ import Link from "next/link";
 import { FC } from "react";
 
 import { Chip, ChipIcon, ChipLabel } from "@/components/chip/chip";
+import { DotOrbit } from "@/components/decorations/dot-orbit";
 import { SocialButtons } from "@/components/socials/socials";
 import { CMS_URL, getSmallestImageNotThumbnail } from "@/lib/utils";
 import { fetchEventsOverview } from "@/services/events";
+
+// Loose dots around the hero, placed differently from Proyectos so each
+// page has its own sky. On phones only the ones hugging the edges stay, so
+// none lands on the text, the social buttons or the chips.
+const TITLE_DOTS = [
+  "left-[12%] top-[7%] size-1.5 bg-[#F0A1E8]",
+  "left-[2%] top-[34%] size-2 bg-[#FF9E45]",
+  "left-[18%] top-[48%] size-2.5 bg-[#33C3EF] max-sm:hidden",
+  "left-[9%] top-[86%] size-1.5 bg-[#00C792] max-sm:hidden",
+  "right-[15%] top-[5%] size-2 bg-primary-light",
+  "right-[2%] top-[26%] size-1.5 bg-[#33C3EF]",
+  "right-[20%] top-[56%] size-2 bg-[#F0A1E8] max-sm:hidden",
+  "right-[7%] top-[78%] size-2.5 bg-[#FF9E45] max-sm:hidden",
+];
 
 type Overview = NonNullable<Awaited<ReturnType<typeof fetchEventsOverview>>>;
 
@@ -91,6 +106,7 @@ const PastSummary: FC<{ overview: Overview }> = ({ overview }) => (
 
 export const EventsHero: FC<{ overview: Overview | null }> = ({ overview }) => (
   <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center gap-8 px-6 pb-12 pt-12 text-center sm:px-10 lg:px-12 lg:pb-16 lg:pt-20">
+    <DotOrbit dots={TITLE_DOTS} />
     <div className="flex flex-col items-center gap-4">
       <h1 className="text-balance text-4xl font-bold leading-tight sm:text-6xl">
         ¡No te pierdas ningún <span className="text-primary">evento</span>!

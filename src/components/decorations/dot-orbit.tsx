@@ -12,18 +12,20 @@ const SPARKLES = [
 ];
 
 interface Props {
+  /** Classes for each dot (position, size, color). Defaults to SPARKLES. */
+  dots?: Array<string>;
   className?: string;
 }
 
 // Decorative: a few loose dots around whatever it sits on, so the space next
 // to it doesn't feel empty. Place it inside a `relative` box.
-export const DotOrbit: FC<Props> = ({ className }) => {
+export const DotOrbit: FC<Props> = ({ dots = SPARKLES, className }) => {
   return (
     <div
       aria-hidden
       className={cn("pointer-events-none absolute inset-0", className)}
     >
-      {SPARKLES.map((sparkle) => (
+      {dots.map((sparkle) => (
         <span
           key={sparkle}
           className={cn("absolute rounded-full opacity-90", sparkle)}

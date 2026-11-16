@@ -117,3 +117,23 @@
     @apply bg-primary text-white;
   }
 }
+
+/* Slow wander for the colored glows behind page sections. */
+@keyframes glow-drift {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(-50%, -50%) translate(6%, -8%) scale(1.08);
+  }
+  66% {
+    transform: translate(-50%, -50%) translate(-7%, 5%) scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-drift {
+    animation: none !important;
+  }
+}
