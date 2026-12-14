@@ -137,3 +137,13 @@
     animation: none !important;
   }
 }
+
+/* Fills a slide's progress bar; when it ends, the deck moves on. */
+@keyframes slide-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}

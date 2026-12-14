@@ -7,6 +7,8 @@ import {
 } from "lucide-react";
 import { FC } from "react";
 
+import { PillarCard } from "@/components/pillar-card/pillar-card";
+
 // What the team did to build the site, one card each.
 const PILLARS: Array<{ icon: LucideIcon; title: string; description: string }> =
   [
@@ -51,17 +53,8 @@ export const MissionCard: FC = () => {
 
       <ul className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         {PILLARS.map(({ icon: Icon, title, description }) => (
-          <li
-            key={title}
-            className="flex flex-col rounded-2xl border border-primary-light/35 bg-surface/70 p-5 transition-colors hover:border-primary-light/60 md:p-6"
-          >
-            <span className="mb-4 flex size-10 items-center justify-center rounded-xl bg-primary/20 text-primary-light ring-1 ring-primary-light/35">
-              <Icon size={20} aria-hidden />
-            </span>
-            <p className="font-semibold text-white">{title}</p>
-            <p className="mt-1 text-sm leading-relaxed text-white/55">
-              {description}
-            </p>
+          <li key={title}>
+            <PillarCard icon={Icon} title={title} description={description} />
           </li>
         ))}
       </ul>

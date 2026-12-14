@@ -2,11 +2,17 @@ import { ArrowDown, UserSearch } from "lucide-react";
 import { Metadata } from "next";
 import { Suspense } from "react";
 
+import {
+  AmbientGlows,
+  type Glow as AmbientGlow,
+} from "@/components/decorations/ambient-glows";
+import { DotOrbit } from "@/components/decorations/dot-orbit";
 import { EmptyState } from "@/components/empty-state/empty-state";
 import { SearchInput } from "@/components/filters/search-input";
 import { SortMenu } from "@/components/filters/sort-menu";
 import { GlowContainer, Glow } from "@/components/glow/glow";
 import GradientBackground from "@/components/gradient-background/gradient-background";
+import { HistoryTimeline } from "@/components/history-timeline/history-timeline";
 import { MembersGrid } from "@/components/members-section/members-grid";
 import { Navbar } from "@/components/navbar/navbar";
 import {
@@ -37,6 +43,7 @@ import {
   MemberSort,
   MemberStatus,
 } from "@/services/members";
+import { fetchTimeline } from "@/services/timeline";
 
 export const metadata: Metadata = {
   title: generateMetaTitle("Nosotros"),
@@ -67,6 +74,27 @@ const SORT_OPTIONS = [
   { value: "recientes", label: "Más recientes" },
   { value: "antiguos", label: "Más antiguos" },
   { value: "nombre", label: "Nombre (A–Z)" },
+];
+
+// Loose dots around the hero collage: at its edges and in the gap between
+// its two columns, in the accent colors.
+// Light along the history: cyan near the start, orange near today.
+const HISTORY_GLOWS: Array<AmbientGlow> = [
+  { color: "cyan", x: 12, y: 20, size: 30, opacity: 0.25 },
+  { color: "purple", x: 88, y: 50, size: 38, opacity: 0.5 },
+  { color: "orange", x: 14, y: 82, size: 28, opacity: 0.3 },
+];
+
+const COLLAGE_DOTS = [
+  "-left-5 top-[14%] size-2 bg-[#33C3EF]",
+  "-left-3 top-[62%] size-1.5 bg-[#F0A1E8]",
+  "left-[22%] -top-5 size-1.5 bg-[#FF9E45]",
+  "left-[51%] top-[4%] size-2 bg-primary-light",
+  "left-[50%] top-[56%] size-1.5 bg-[#00C792]",
+  "right-[10%] top-[3%] size-2.5 bg-[#F0A1E8]",
+  "-right-5 top-[50%] size-1.5 bg-[#33C3EF]",
+  "left-[30%] -bottom-6 size-2 bg-[#FF9E45]",
+  "right-[18%] -bottom-5 size-1.5 bg-primary-light",
 ];
 
 // Shown as a staggered collage on desktop and in the marquee on mobile.
@@ -112,6 +140,9 @@ export default async function AboutUsPage({
   searchParams?: { page?: string; q?: string; estado?: string; orden?: string };
 }) {
   const requestedPage = Math.floor(Number(searchParams?.page));
+  // With nothing to narrow the list, an empty result isn't the filters' fault
+  // (the CMS may be down, or the page number is past the end).
+  const hasFilters = Boolean(searchParams?.q || searchParams?.estado);
   // Ignore unknown values instead of filtering by them.
   const statuses = (searchParams?.estado?.split(",") ?? []).filter(
     (value): value is MemberStatus =>
@@ -120,6 +151,7 @@ export default async function AboutUsPage({
   const sort = Object.keys(MEMBER_SORTS).find(
     (s) => s === searchParams?.orden,
   ) as MemberSort | undefined;
+  const timeline = await fetchTimeline();
   const members = await fetchFilteredMembers({
     query: searchParams?.q,
     statuses,
@@ -175,10 +207,11 @@ export default async function AboutUsPage({
                 </div>
               </div>
 
-              <PhotoCollage
-                photos={HERO_PHOTOS}
-                className="mx-auto hidden w-full max-w-lg sm:flex lg:max-w-none"
-              />
+              {/* The collage with loose dots around it, like the other heroes. */}
+              <div className="relative mx-auto hidden w-full max-w-lg sm:block lg:max-w-none">
+                <DotOrbit dots={COLLAGE_DOTS} />
+                <PhotoCollage photos={HERO_PHOTOS} className="flex w-full" />
+              </div>
             </div>
 
             <MarqueeWrapper className="sm:!hidden">
@@ -234,9 +267,15 @@ export default async function AboutUsPage({
                 title={
                   searchParams?.q
                     ? `No encontramos a nadie para “${searchParams.q}”`
-                    : "No hay miembros con estos filtros"
+                    : hasFilters
+                      ? "No hay miembros con estos filtros"
+                      : "No hay miembros para mostrar"
                 }
-                description="Prueba con otras palabras o quita algún filtro del menú."
+                description={
+                  hasFilters
+                    ? "Prueba con otras palabras o quita algún filtro del menú."
+                    : "Vuelve a intentarlo en un momento."
+                }
               />
             )}
             {members.totalPages > 1 ? (
@@ -255,6 +294,16 @@ export default async function AboutUsPage({
                 scrollId={MEMBERS_SECTION_ID}
               />
             ) : null}
+          </div>
+        </Section>
+        <Section
+          className="isolate"
+          innerClassName="gap-12 pb-16 pt-8 lg:gap-16"
+        >
+          <AmbientGlows glows={HISTORY_GLOWS} />
+          <SectionTitle>NUESTRA HISTORIA</SectionTitle>
+          <div className="mx-auto w-full max-w-6xl px-6 sm:px-10 lg:px-12">
+            <HistoryTimeline items={timeline} />
           </div>
         </Section>
       </main>
