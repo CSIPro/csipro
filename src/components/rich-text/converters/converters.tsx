@@ -10,16 +10,50 @@ import { LinkToEvent } from "../links/link-to-event";
 import { LinkToMember } from "../links/link-to-member";
 import { LinkToProject } from "../links/link-to-project";
 
+const HEADINGS: Record<
+  string,
+  { Tag: "h3" | "h4" | "h5" | "h6"; className: string }
+> = {
+  h1: {
+    Tag: "h3",
+    className: "text-white text-2xl font-bold leading-snug md:text-3xl",
+  },
+  h2: {
+    Tag: "h4",
+    className: "text-white text-xl font-semibold leading-snug md:text-2xl",
+  },
+  h3: {
+    Tag: "h5",
+    className: "text-white text-lg font-semibold leading-snug md:text-xl",
+  },
+  h4: {
+    Tag: "h6",
+    className: "text-white text-base font-semibold leading-snug",
+  },
+  h5: {
+    Tag: "h6",
+    className: "text-white text-base font-semibold leading-snug",
+  },
+  h6: {
+    Tag: "h6",
+    className: "text-white text-base font-semibold leading-snug",
+  },
+};
+
 export const jsxConverter: JSXConvertersFunction<DefaultNodeTypes> = ({
   defaultConverters,
 }) => ({
   ...defaultConverters,
+  // Rich text always sits under the page's own h1 and a section h2, so the
+  // editor's levels shift down one step (h1 → h3 … h4–h6 → h6) and keep their
+  // relative sizes. Children render as nodes so bold or links inside a
+  // heading survive.
   heading: ({ node, nodesToJSX }) => {
-    const text = nodesToJSX({ nodes: node.children }).join("");
+    const { Tag, className } = HEADINGS[node.tag] ?? HEADINGS.h6;
 
-    if (node.tag === "h1" || node.tag === "h2" || node.tag === "h3") {
-      return <h3 className="text-xl font-semibold leading-relaxed">{text}</h3>;
-    }
+    return (
+      <Tag className={className}>{nodesToJSX({ nodes: node.children })}</Tag>
+    );
   },
   link: ({ node }) => {
     if (node.fields.doc) {

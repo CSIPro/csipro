@@ -47,7 +47,7 @@ export const ProjectAbout: FC<Props> = ({ project }) => {
   return (
     <div
       className={cn(
-        "mx-auto grid w-full max-w-6xl items-start px-6 sm:px-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-12 lg:px-12",
+        "mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] items-start px-6 sm:px-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-12 lg:px-12",
         // Without text, the placeholder sits with the cards as one stack.
         project.descripcion ? "gap-10" : "gap-4",
       )}

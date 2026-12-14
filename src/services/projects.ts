@@ -118,7 +118,7 @@ export const countProjects = async () => {
 // Every project, for the projects page: the lab has few, so filtering,
 // sorting and paging happen here. Next caches the request, so the header and
 // the list share it.
-const fetchAllProjects = async () => {
+export const fetchAllProjects = async () => {
   const res = await fetch(`${API_URL}/proyectos?depth=2&limit=100`, {
     next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },
   });

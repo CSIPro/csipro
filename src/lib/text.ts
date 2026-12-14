@@ -16,3 +16,7 @@ export const matchesSearch = (text: string, query: string) => {
     .filter(Boolean)
     .every((word) => haystack.includes(word));
 };
+
+// A CMS type in sentence case: "TALKS" → "Talks".
+export const toTypeLabel = (type: string) =>
+  type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
