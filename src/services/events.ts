@@ -1,6 +1,10 @@
+import { parseEach } from "@/lib/parse-each";
 import { matchesSearch } from "@/lib/text";
 import { API_URL } from "@/lib/utils";
-import { generateEmptyResponse } from "@/models/cms-response";
+import {
+  CMSPaginatedResponse,
+  generateEmptyResponse,
+} from "@/models/cms-response";
 import {
   PopulatedEvent,
   PopulatedPaginatedEventsResponse,
@@ -104,10 +108,13 @@ export const fetchAllEvents = async () => {
 
   if (!res.ok) return null;
 
-  const parsed = PopulatedPaginatedEventsResponse.safeParse(await res.json());
-  if (!parsed.success) return null;
+  const parsed = CMSPaginatedResponse.safeParse(await res.json());
+  if (!parsed.success) {
+    console.warn("CMS: unexpected eventos response", parsed.error);
+    return null;
+  }
 
-  return parsed.data.docs;
+  return parseEach("evento", parsed.data.docs, PopulatedEvent);
 };
 
 const eventTimes = (event: PopulatedEvent) =>

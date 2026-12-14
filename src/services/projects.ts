@@ -1,6 +1,10 @@
+import { parseEach } from "@/lib/parse-each";
 import { matchesSearch } from "@/lib/text";
 import { API_URL } from "@/lib/utils";
-import { generateEmptyResponse } from "@/models/cms-response";
+import {
+  CMSPaginatedResponse,
+  generateEmptyResponse,
+} from "@/models/cms-response";
 import {
   PopulatedPaginatedProjectsResponse,
   PopulatedProject,
@@ -125,10 +129,13 @@ export const fetchAllProjects = async () => {
 
   if (!res.ok) return [];
 
-  const parsed = PopulatedPaginatedProjectsResponse.safeParse(await res.json());
-  if (!parsed.success) return [];
+  const parsed = CMSPaginatedResponse.safeParse(await res.json());
+  if (!parsed.success) {
+    console.warn("CMS: unexpected proyectos response", parsed.error);
+    return [];
+  }
 
-  return parsed.data.docs;
+  return parseEach("proyecto", parsed.data.docs, PopulatedProject);
 };
 
 // URL value → CMS status, in the order the tabs show them.

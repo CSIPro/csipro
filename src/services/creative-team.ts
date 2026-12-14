@@ -1,11 +1,10 @@
-import { z } from "zod";
-
 import { ArcPhoto } from "@/components/arc-carousel/arc-carousel";
 import { CreativeTeamMember } from "@/components/creative-team-card/creative-team-card";
 import {
   FALLBACK_CREATIVE_TEAM,
   FALLBACK_TEAM_PHOTOS,
 } from "@/constants/creative-team";
+import { parseEach } from "@/lib/parse-each";
 import { API_URL, pickImageUrl } from "@/lib/utils";
 import {
   CMSCreativeTeam,
@@ -37,24 +36,6 @@ const fetchCMSCreativeTeam = async (): Promise<CMSCreativeTeam | null> => {
     return null;
   }
 };
-
-// The entries of a list that match the schema. The rest are logged and
-// skipped, so one bad entry (say, an image without dimensions) doesn't hide
-// the whole list.
-const parseEach = <T>(
-  label: string,
-  items: Array<unknown> | null | undefined,
-  schema: { safeParse: (item: unknown) => z.SafeParseReturnType<unknown, T> },
-): Array<T> =>
-  (items ?? []).flatMap((item, index) => {
-    const parsed = schema.safeParse(item);
-    if (parsed.success) return [parsed.data];
-    console.warn(
-      `Equipo creativo: skipping ${label} ${index + 1}`,
-      parsed.error,
-    );
-    return [];
-  });
 
 // The page's photo arc and team cards from the CMS. Each part falls back to
 // the hand-written one until the CMS has at least one entry for it, so the

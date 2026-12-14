@@ -1,6 +1,8 @@
+import { parseEach } from "@/lib/parse-each";
 import { matchesSearch } from "@/lib/text";
 import { API_URL } from "@/lib/utils";
 import {
+  CMSPaginatedResponse,
   createResponseSchema,
   generateEmptyResponse,
 } from "@/models/cms-response";
@@ -201,10 +203,13 @@ const fetchAllMembers = async () => {
 
   if (!res.ok) return [];
 
-  const parsed = PopulatedPaginatedMembersResponse.safeParse(await res.json());
-  if (!parsed.success) return [];
+  const parsed = CMSPaginatedResponse.safeParse(await res.json());
+  if (!parsed.success) {
+    console.warn("CMS: unexpected miembros response", parsed.error);
+    return [];
+  }
 
-  return parsed.data.docs;
+  return parseEach("miembro", parsed.data.docs, PopulatedMember);
 };
 
 // Everything a visitor might type to find someone.

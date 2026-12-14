@@ -3,7 +3,7 @@ import { z } from "zod";
 import { CMSPaginatedResponse } from "./cms-response";
 import { Media } from "./media";
 import { Member } from "./members";
-import { SocialMedia } from "./social-media";
+import { PopulatedSocialMedia, SocialMedia } from "./social-media";
 
 export const EventDate = z.object({
   id: z.string(),
@@ -17,7 +17,7 @@ export const Attendant = z.object({
   nombre: z.string(),
   apellido: z.string(),
   email: z.string(),
-  expediente: z.string().optional(),
+  expediente: z.string().nullish(),
 });
 
 export type Attendant = z.infer<typeof Attendant>;
@@ -34,7 +34,8 @@ export const EventPost = z.object({
   id: z.string(),
   link: z.string(),
   titulo_publicacion: z.string(),
-  red_social: SocialMedia,
+  // How much of it the CMS fills in depends on the depth of the request.
+  red_social: z.union([z.number(), PopulatedSocialMedia, SocialMedia]),
 });
 
 export type EventPost = z.infer<typeof EventPost>;

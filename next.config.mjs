@@ -1,3 +1,9 @@
+// The CMS this site reads from, so its images load when it isn't the production
+// one (e.g. http://localhost:3000 while developing).
+const cmsUrl = new URL(
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000",
+);
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -7,6 +13,12 @@ const nextConfig = {
   },
   images: {
     remotePatterns: [
+      {
+        protocol: cmsUrl.protocol.replace(":", ""),
+        hostname: cmsUrl.hostname,
+        port: cmsUrl.port,
+        pathname: "/api/media/**",
+      },
       {
         protocol: "https",
         hostname: "admin.csipro.isi.unison.mx",

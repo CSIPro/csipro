@@ -63,12 +63,14 @@ export const Project = z.object({
   tipo_sistema: ProjectType,
   logo: z.number().nullable().optional(),
   slug: z.string(),
+  // titles, color and links: not every version of the CMS has these fields.
   titles: z
     .object({
       id: z.string(),
       title: z.string(),
     })
-    .array(),
+    .array()
+    .default([]),
   subtitulo: z.string(),
   descripcion: z.object({}).passthrough().nullable(),
   imagen_principal: z.number(),
@@ -81,8 +83,8 @@ export const Project = z.object({
   estado: ProjectStatus,
   url: z.string().nullable(),
   github_url: z.string().nullable(),
-  color: z.string().nullable(),
-  links: ProjectLink.array(),
+  color: z.string().nullable().default(null),
+  links: ProjectLink.array().default([]),
 });
 
 export type Project = z.infer<typeof Project>;
