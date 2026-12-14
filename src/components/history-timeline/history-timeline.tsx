@@ -13,7 +13,14 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { FC, ReactNode, useEffect, useRef, useState } from "react";
+import {
+  FC,
+  PointerEvent,
+  ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { Chip, ChipIcon, ChipLabel } from "@/components/chip/chip";
 import { MilestoneKind } from "@/constants/timeline";
@@ -219,10 +226,22 @@ const HistoryPanel: FC<{
 
 // "Nuestra historia": a vertical line from the lab's founding to today, one
 // card per milestone. The card at the middle of the screen lights up as you
-// scroll. Milestones with a page (projects, events) open it.
+// scroll, and pointing at a card (or tabbing to it) picks that one instead.
+// Milestones with a page (projects, events) open it.
 export const HistoryTimeline: FC<Props> = ({ items }) => {
   const [active, setActive] = useState<string | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
+  // While the mouse is over the list, it decides the active card and scrolling
+  // doesn't. Once it leaves, its pick stays until the next card scrolls by.
+  const hovering = useRef(false);
+
+  // Mouse only: on touch, a swipe to scroll would pick the card under the finger.
+  const pick = (id: string) => ({
+    onPointerEnter: (event: PointerEvent) => {
+      if (event.pointerType === "mouse") setActive(id);
+    },
+    onFocus: () => setActive(id),
+  });
 
   // Light up whichever card crosses the middle band of the screen.
   useEffect(() => {
@@ -231,6 +250,7 @@ export const HistoryTimeline: FC<Props> = ({ items }) => {
 
     const observer = new IntersectionObserver(
       (entries) => {
+        if (hovering.current) return;
         const hit = entries.find((entry) => entry.isIntersecting);
         if (hit) setActive((hit.target as HTMLElement).dataset.id ?? null);
       },
@@ -243,7 +263,16 @@ export const HistoryTimeline: FC<Props> = ({ items }) => {
   return (
     <div className="mx-auto grid w-full max-w-3xl items-start gap-10 lg:max-w-none lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
       <HistoryPanel items={items} active={active} />
-      <ol ref={listRef} className="relative flex w-full flex-col gap-5">
+      <ol
+        ref={listRef}
+        onPointerEnter={(event) => {
+          hovering.current = event.pointerType === "mouse";
+        }}
+        onPointerLeave={() => {
+          hovering.current = false;
+        }}
+        className="relative flex w-full flex-col gap-5"
+      >
         {/* The line, from cyan to purple to orange, behind the dots. */}
         <span
           aria-hidden
@@ -265,7 +294,7 @@ export const HistoryTimeline: FC<Props> = ({ items }) => {
           );
 
           return (
-            <li key={item.id} data-id={item.id}>
+            <li key={item.id} data-id={item.id} {...pick(item.id)}>
               <Row year={showYear ? yearOf(item.date) : null} active={isActive}>
                 {item.href ? (
                   <Link href={item.href} className={cardClass}>
@@ -282,7 +311,7 @@ export const HistoryTimeline: FC<Props> = ({ items }) => {
         })}
 
         {/* An open ending instead of "Fin". */}
-        <li data-id="siguiente">
+        <li data-id="siguiente" {...pick("siguiente")}>
           <Row year="Hoy" active={active === "siguiente"} dashed>
             <div className="rounded-2xl border border-dashed border-primary-light/40 p-4 md:p-5">
               <p className="flex items-center gap-2 font-semibold text-white">
