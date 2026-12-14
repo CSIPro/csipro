@@ -5,21 +5,10 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import Image from "next/image";
 import { FC, useCallback } from "react";
 
-import { CMS_URL } from "@/lib/utils";
+import { pickImageUrl } from "@/lib/utils";
 import { Media } from "@/models/media";
 
 // The URL of the first available size, from the order given.
-export const pickImageUrl = (
-  image: Media,
-  order: Array<"small" | "medium" | "large">,
-) => {
-  for (const size of order) {
-    const url = image.sizes?.[size]?.url;
-    if (url) return `${CMS_URL}${url}`;
-  }
-  return `${CMS_URL}${image.url}`;
-};
-
 interface Props {
   images: Array<Media>;
   /** Name of what the photos are of, for the viewer's accessible title. */

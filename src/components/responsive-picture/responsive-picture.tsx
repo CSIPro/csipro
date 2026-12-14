@@ -8,8 +8,13 @@ interface Props {
    * Folder under /public that holds the generated sizes, e.g. "/nosotros/everyone".
    * It must contain `<name>.webp` plus `<name>-small|medium|large.webp`.
    */
-  path: string;
+  path?: string;
   name: string;
+  /**
+   * A ready-made image URL (e.g. from the CMS), used instead of the
+   * pre-generated sizes under `path`.
+   */
+  src?: string;
   alt: string;
   width: number;
   height: number;
@@ -22,12 +27,27 @@ interface Props {
 export const ResponsivePicture: FC<Props> = ({
   path,
   name,
+  src,
   alt,
   width,
   height,
   className,
   priority = false,
 }) => {
+  if (src || !path) {
+    return (
+      <Image
+        src={src ?? ""}
+        alt={alt}
+        width={width}
+        height={height}
+        unoptimized
+        className={cn("size-full object-cover", className)}
+        loading={priority ? "eager" : "lazy"}
+      />
+    );
+  }
+
   const base = `${path}/${name}`;
 
   return (

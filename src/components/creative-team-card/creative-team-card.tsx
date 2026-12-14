@@ -29,14 +29,18 @@ const photoBackground = cva("", {
 export interface CreativeTeamMember
   extends VariantProps<typeof photoBackground> {
   name: string;
-  /** Name used to find the member's profile in the CMS. */
-  shortName: string;
+  /** The member's profile, when it's already known (from the CMS). */
+  slug?: string;
+  /** Name used to look up the profile in the CMS when there's no slug. */
+  shortName?: string;
   /** Position and period, e.g. "Presidenta 2023–2025". */
   period: string;
   /** What they did, e.g. ["Diseño UX/UI", "Full Stack"]. */
   specialties: Array<string>;
-  /** Folder and file name under /public/creative-team. */
-  fileName: string;
+  /** Folder and file name under /public/creative-team, for local photos. */
+  fileName?: string;
+  /** Photo URL, for photos from the CMS. */
+  photoUrl?: string;
   alt: string;
   /**
    * Per-photo framing so every face sits at a similar size and height:
@@ -71,8 +75,9 @@ const CardShell: FC<{ slug?: string; children: ReactNode }> = ({
 export const CreativeTeamCard: FC<{ member: CreativeTeamMember }> = ({
   member,
 }) => {
-  const profile = useMemberByName(member.shortName);
-  const slug = profile.data?.slug;
+  // Look the profile up by name only for the hand-written list.
+  const profile = useMemberByName(member.shortName ?? "", !member.slug);
+  const slug = member.slug ?? profile.data?.slug;
 
   return (
     <CardShell slug={slug}>
@@ -92,8 +97,13 @@ export const CreativeTeamCard: FC<{ member: CreativeTeamMember }> = ({
             }}
           >
             <ResponsivePicture
-              path={`/creative-team/${member.fileName}`}
-              name={member.fileName}
+              path={
+                member.fileName
+                  ? `/creative-team/${member.fileName}`
+                  : undefined
+              }
+              name={member.fileName ?? member.name}
+              src={member.photoUrl}
               alt={member.alt}
               width={400}
               height={500}

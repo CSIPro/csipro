@@ -3,8 +3,8 @@
 import Image from "next/image";
 import { FC, useState } from "react";
 
-import { PhotoViewer, pickImageUrl } from "@/components/gallery/photo-viewer";
-import { cn } from "@/lib/utils";
+import { PhotoViewer } from "@/components/gallery/photo-viewer";
+import { cn, pickImageUrl } from "@/lib/utils";
 import { Media } from "@/models/media";
 
 // Each print sits at its own slight angle, like photos laid on a table.

@@ -7,8 +7,12 @@ import { cn } from "@/lib/utils";
 import { ResponsivePicture } from "../responsive-picture/responsive-picture";
 
 export interface ArcPhoto {
-  path: string;
+  /** Folder under /public with the generated sizes, for local photos. */
+  path?: string;
+  /** Unique per photo; the file name for local photos. */
   name: string;
+  /** Image URL, for photos from the CMS. */
+  src?: string;
   alt: string;
   width: number;
   height: number;
