@@ -160,7 +160,7 @@ export const EventCard: React.FC<EventCardProps> = ({
 
 // Status shown on the compact card, with the same chip colors as members and
 // projects. Finished events stay gray so upcoming ones stand out.
-const STATUS = {
+export const EVENT_STATUS = {
   upcoming: { label: "Próximo", variant: "blue" },
   ongoing: { label: "En curso", variant: "green" },
   completed: { label: "Finalizado", variant: "gray" },
@@ -168,7 +168,7 @@ const STATUS = {
 
 type CompactEventCardProps = Omit<EventCardProps, "variant"> & {
   nextDate: Date;
-  status: keyof typeof STATUS;
+  status: keyof typeof EVENT_STATUS;
 };
 
 // The card used in the events list: image on top, then what, when and where.
@@ -178,7 +178,7 @@ const CompactEventCard: React.FC<CompactEventCardProps> = ({
   status,
   ...props
 }) => {
-  const { label, variant } = STATUS[status];
+  const { label, variant } = EVENT_STATUS[status];
   const image = getSmallestImageNotThumbnail(props.image);
   // Logos (PNG/SVG, often transparent) are shown whole; photos fill the frame.
   const isLogo = /png|svg/.test(props.image.mimeType);

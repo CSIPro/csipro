@@ -11,6 +11,8 @@ interface Props {
   label: string;
   /** "icon" shows only the icon until it's used, then "Copiado". */
   variant?: "default" | "icon";
+  /** Button text before copying. Defaults to "Copiar". */
+  text?: string;
   className?: string;
 }
 
@@ -19,6 +21,7 @@ export const CopyButton: FC<Props> = ({
   value,
   label,
   variant = "default",
+  text = "Copiar",
   className,
 }) => {
   const [copied, setCopied] = useState(false);
@@ -62,7 +65,7 @@ export const CopyButton: FC<Props> = ({
         <Copy size={14} aria-hidden />
       )}
       {!isIcon || copied ? (
-        <span aria-live="polite">{copied ? "Copiado" : "Copiar"}</span>
+        <span aria-live="polite">{copied ? "Copiado" : text}</span>
       ) : null}
     </button>
   );

@@ -8,6 +8,7 @@ import { FC } from "react";
 import { Chip, ChipIcon, ChipLabel } from "@/components/chip/chip";
 import { DotOrbit } from "@/components/decorations/dot-orbit";
 import { SocialButtons } from "@/components/socials/socials";
+import { toTypeLabel } from "@/lib/text";
 import { CMS_URL, getSmallestImageNotThumbnail } from "@/lib/utils";
 import { fetchEventsOverview } from "@/services/events";
 
@@ -26,10 +27,6 @@ const TITLE_DOTS = [
 ];
 
 type Overview = NonNullable<Awaited<ReturnType<typeof fetchEventsOverview>>>;
-
-// "TALKS" → "Talks"
-const toLabel = (type: string) =>
-  type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
 
 // The next event, highlighted so visitors can sign up from the top.
 const NextEvent: FC<{ next: NonNullable<Overview["next"]> }> = ({ next }) => {
@@ -92,7 +89,7 @@ const PastSummary: FC<{ overview: Overview }> = ({ overview }) => (
       {overview.types.map((type) => (
         <li key={type}>
           <Chip background>
-            <ChipLabel className="text-sm">{toLabel(type)}</ChipLabel>
+            <ChipLabel className="text-sm">{toTypeLabel(type)}</ChipLabel>
           </Chip>
         </li>
       ))}

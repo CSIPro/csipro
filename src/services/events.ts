@@ -97,7 +97,7 @@ export const fetchPopulatedEvents = async (
 // Every event, for the events page: the lab has few, so filtering, sorting
 // and paging happen here instead of in several CMS queries. Next caches the
 // request, so the header and the list share it.
-const fetchAllEvents = async () => {
+export const fetchAllEvents = async () => {
   const res = await fetch(`${API_URL}/eventos?depth=2&limit=100`, {
     next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },
   });
