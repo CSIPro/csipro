@@ -17,6 +17,7 @@ import {
   generateMetaDescription,
   generateMetaTitle,
 } from "@/constants/metadata";
+import { toTypeLabel } from "@/lib/text";
 import {
   EVENT_STATUSES,
   EventStatus,
@@ -56,10 +57,6 @@ const SORT_OPTIONS = [
   { value: "antiguos", label: "Más antiguos" },
 ];
 
-// "TALKS" → "Talks"
-const toLabel = (type: string) =>
-  type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
-
 export default async function EventsPage({
   searchParams,
 }: {
@@ -72,6 +69,11 @@ export default async function EventsPage({
   };
 }) {
   const requestedPage = Math.floor(Number(searchParams?.page));
+  // With nothing to narrow the list, an empty result isn't the filters' fault
+  // (the CMS may be down, or the page number is past the end).
+  const hasFilters = Boolean(
+    searchParams?.q || searchParams?.estado || searchParams?.tipo,
+  );
   // Ignore unknown values instead of filtering by them.
   const statuses = (searchParams?.estado?.split(",") ?? []).filter(
     (value): value is EventStatus =>
@@ -99,7 +101,7 @@ export default async function EventsPage({
   ];
   const typeFilters = events.types.map(({ type, count }) => ({
     value: type.toLowerCase(),
-    label: toLabel(type),
+    label: toTypeLabel(type),
     count,
   }));
 
@@ -154,9 +156,15 @@ export default async function EventsPage({
                 title={
                   searchParams?.q
                     ? `No encontramos eventos para “${searchParams.q}”`
-                    : "No hay eventos con estos filtros"
+                    : hasFilters
+                      ? "No hay eventos con estos filtros"
+                      : "No hay eventos para mostrar"
                 }
-                description="Prueba con otras palabras o quita algún filtro del menú."
+                description={
+                  hasFilters
+                    ? "Prueba con otras palabras o quita algún filtro del menú."
+                    : "Vuelve a intentarlo en un momento."
+                }
               />
             )}
 

@@ -67,6 +67,18 @@ export async function generateMetadata({
 
 // Light behind the info cards: purple on the left, magenta and orange on
 // the right, below the section title.
+// The member's projects and events, each with its own light so the page
+// doesn't repeat itself as you scroll.
+const PROJECTS_GLOWS: Array<AmbientGlow> = [
+  { color: "violet", x: 8, y: 50, size: 32, opacity: 0.45 },
+  { color: "orange", x: 90, y: 60, size: 26, opacity: 0.3 },
+];
+
+const EVENTS_GLOWS: Array<AmbientGlow> = [
+  { color: "magenta", x: 10, y: 60, size: 30, opacity: 0.5 },
+  { color: "purple", x: 90, y: 45, size: 36, opacity: 0.5 },
+];
+
 const INFO_GLOWS: Array<AmbientGlow> = [
   { color: "purple", x: 10, y: 55, size: 34, opacity: 0.5 },
   { color: "magenta", x: 90, y: 50, size: 30, opacity: 0.5 },
@@ -112,7 +124,11 @@ export default async function Page({ params }: { params: { slug: string } }) {
         </Section>
 
         {hasProjects ? (
-          <Section innerClassName="gap-12 pb-8 pt-8 lg:gap-16 lg:pt-12">
+          <Section
+            className="isolate"
+            innerClassName="gap-12 pb-8 pt-8 lg:gap-16 lg:pt-12"
+          >
+            <AmbientGlows glows={PROJECTS_GLOWS} />
             <SectionTitle>PROYECTOS</SectionTitle>
             <div className="mx-auto w-full max-w-6xl px-6 sm:px-10 lg:px-12">
               <MemberProjects memberId={member.id} />
@@ -121,7 +137,11 @@ export default async function Page({ params }: { params: { slug: string } }) {
         ) : null}
 
         {hasEvents ? (
-          <Section innerClassName="gap-12 pb-8 pt-8 lg:gap-16 lg:pt-12">
+          <Section
+            className="isolate"
+            innerClassName="gap-12 pb-8 pt-8 lg:gap-16 lg:pt-12"
+          >
+            <AmbientGlows glows={EVENTS_GLOWS} />
             <SectionTitle>EVENTOS</SectionTitle>
             <div className="mx-auto w-full max-w-6xl px-6 sm:px-10 lg:px-12">
               <MemberEvents memberId={member.id} />

@@ -77,6 +77,11 @@ export default async function ProjectsPage({
   };
 }) {
   const requestedPage = Math.floor(Number(searchParams?.page));
+  // With nothing to narrow the list, an empty result isn't the filters' fault
+  // (the CMS may be down, or the page number is past the end).
+  const hasFilters = Boolean(
+    searchParams?.q || searchParams?.estado || searchParams?.tipo,
+  );
   // Ignore unknown values instead of filtering by them.
   const statuses = (searchParams?.estado?.split(",") ?? []).filter(
     (value): value is ProjectStatusFilter => value in PROJECT_STATUS_FILTERS,
@@ -153,9 +158,15 @@ export default async function ProjectsPage({
                 title={
                   searchParams?.q
                     ? `No encontramos proyectos para “${searchParams.q}”`
-                    : "No hay proyectos con estos filtros"
+                    : hasFilters
+                      ? "No hay proyectos con estos filtros"
+                      : "No hay proyectos para mostrar"
                 }
-                description="Prueba con otras palabras o quita algún filtro del menú."
+                description={
+                  hasFilters
+                    ? "Prueba con otras palabras o quita algún filtro del menú."
+                    : "Vuelve a intentarlo en un momento."
+                }
               />
             )}
 
