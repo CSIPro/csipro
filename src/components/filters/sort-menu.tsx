@@ -1,13 +1,12 @@
 "use client";
 
 import { ArrowDownWideNarrow, Check } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { FC, useEffect, useId, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
 import { FilterOption } from "./filter-tabs";
-import { useSearchParam } from "./use-search-param";
+import { useFilterValues, useSearchParam } from "./use-search-param";
 
 export interface MenuFilter {
   param: string;
@@ -40,12 +39,8 @@ export const SortMenu: FC<Props> = ({
   className,
 }) => {
   const { value, setValue } = useSearchParam(param);
-  const searchParams = useSearchParams();
   // How many filter values are on, across every section, for the badge.
-  const picked = filters.flatMap(
-    (filter) =>
-      searchParams.get(filter.param)?.split(",").filter(Boolean) ?? [],
-  );
+  const picked = useFilterValues(filters.map((filter) => filter.param));
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuId = useId();

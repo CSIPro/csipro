@@ -1,4 +1,4 @@
-import { format, isFuture, isPast } from "date-fns";
+import { isFuture, isPast } from "date-fns";
 import { es } from "date-fns/locale";
 import { ArrowRight, Calendar, MapPin, Ticket } from "lucide-react";
 import Image from "next/image";
@@ -6,6 +6,7 @@ import Link from "next/link";
 import React from "react";
 
 import { Button } from "@/components/ui/button";
+import { formatLab } from "@/lib/dates";
 import { CMS_URL, cn, getSmallestImageNotThumbnail } from "@/lib/utils";
 import { EventDate, PopulatedEvent } from "@/models/events";
 import { Media } from "@/models/media";
@@ -137,11 +138,11 @@ export const EventCard: React.FC<EventCardProps> = ({
           <div className="flex items-center gap-2">
             <Calendar size={16} />
             <span aria-label="Date">
-              {format(nextDate, "PPP", { locale: es })}
+              {formatLab(nextDate, "PPP", { locale: es })}
             </span>
           </div>
           <span aria-label="Time">
-            {format(nextDate, "hh:mm aaaa", { locale: es })}
+            {formatLab(nextDate, "hh:mm aaaa", { locale: es })}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -232,8 +233,8 @@ const CompactEventCard: React.FC<CompactEventCardProps> = ({
             className="shrink-0 text-primary-light"
           />
           <span>
-            {format(nextDate, "d MMM yyyy", { locale: es })} ·{" "}
-            {format(nextDate, "h:mm aaaa", { locale: es })}
+            {formatLab(nextDate, "d MMM yyyy", { locale: es })} ·{" "}
+            {formatLab(nextDate, "h:mm aaaa", { locale: es })}
           </span>
         </p>
         <p className="flex items-center gap-2 text-sm text-white/60">

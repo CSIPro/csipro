@@ -36,6 +36,7 @@ import {
   generateMetaDescription,
   generateMetaTitle,
 } from "@/constants/metadata";
+import { firstSearchParams, RawSearchParams } from "@/lib/search-params";
 import {
   fetchFilteredMembers,
   MEMBER_SORTS,
@@ -135,10 +136,11 @@ const HERO_PHOTOS: Array<CollagePhoto> = [
 ];
 
 export default async function AboutUsPage({
-  searchParams,
+  searchParams: rawSearchParams,
 }: {
-  searchParams?: { page?: string; q?: string; estado?: string; orden?: string };
+  searchParams?: RawSearchParams;
 }) {
+  const searchParams = firstSearchParams(rawSearchParams);
   const requestedPage = Math.floor(Number(searchParams?.page));
   // With nothing to narrow the list, an empty result isn't the filters' fault
   // (the CMS may be down, or the page number is past the end).

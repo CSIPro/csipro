@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import { ArcPhoto } from "@/components/arc-carousel/arc-carousel";
 import { CreativeTeamMember } from "@/components/creative-team-card/creative-team-card";
 import {
@@ -5,7 +7,11 @@ import {
   FALLBACK_TEAM_PHOTOS,
 } from "@/constants/creative-team";
 import { API_URL, pickImageUrl } from "@/lib/utils";
-import { CMSCreativeTeam } from "@/models/creative-team";
+import {
+  CMSCreativeTeam,
+  CMSCreativeTeamMember,
+  CMSCreativeTeamPhoto,
+} from "@/models/creative-team";
 
 export interface CreativeTeam {
   photos: Array<ArcPhoto>;
@@ -22,11 +28,33 @@ const fetchCMSCreativeTeam = async (): Promise<CMSCreativeTeam | null> => {
     if (!res.ok) return null;
 
     const parsed = CMSCreativeTeam.safeParse(await res.json());
-    return parsed.success ? parsed.data : null;
+    if (!parsed.success) {
+      console.warn("Equipo creativo: unexpected CMS response", parsed.error);
+      return null;
+    }
+    return parsed.data;
   } catch {
     return null;
   }
 };
+
+// The entries of a list that match the schema. The rest are logged and
+// skipped, so one bad entry (say, an image without dimensions) doesn't hide
+// the whole list.
+const parseEach = <T>(
+  label: string,
+  items: Array<unknown> | null | undefined,
+  schema: { safeParse: (item: unknown) => z.SafeParseReturnType<unknown, T> },
+): Array<T> =>
+  (items ?? []).flatMap((item, index) => {
+    const parsed = schema.safeParse(item);
+    if (parsed.success) return [parsed.data];
+    console.warn(
+      `Equipo creativo: skipping ${label} ${index + 1}`,
+      parsed.error,
+    );
+    return [];
+  });
 
 // The page's photo arc and team cards from the CMS. Each part falls back to
 // the hand-written one until the CMS has at least one entry for it, so the
@@ -34,7 +62,11 @@ const fetchCMSCreativeTeam = async (): Promise<CMSCreativeTeam | null> => {
 export const fetchCreativeTeam = async (): Promise<CreativeTeam> => {
   const cms = await fetchCMSCreativeTeam();
 
-  const photos: Array<ArcPhoto> = (cms?.fotos ?? []).flatMap(({ imagen }) =>
+  const photos: Array<ArcPhoto> = parseEach(
+    "foto",
+    cms?.fotos,
+    CMSCreativeTeamPhoto,
+  ).flatMap(({ imagen }) =>
     imagen
       ? [
           {
@@ -48,7 +80,11 @@ export const fetchCreativeTeam = async (): Promise<CreativeTeam> => {
       : [],
   );
 
-  const members = (cms?.integrantes ?? []).flatMap((integrante) => {
+  const members = parseEach(
+    "integrante",
+    cms?.integrantes,
+    CMSCreativeTeamMember,
+  ).flatMap((integrante) => {
     const { miembro } = integrante;
     if (!miembro) return [];
     const name = `${miembro.nombres} ${miembro.apellidos}`;

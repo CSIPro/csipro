@@ -49,6 +49,14 @@ export interface CreativeTeamMember
   framing?: { zoom?: number; x?: number; y?: number };
 }
 
+// "Ana López García" → "AL".
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toUpperCase())
+    .join("");
+
 // The whole card links to the member's profile once it's found in the CMS.
 const CardShell: FC<{ slug?: string; children: ReactNode }> = ({
   slug,
@@ -96,19 +104,29 @@ export const CreativeTeamCard: FC<{ member: CreativeTeamMember }> = ({
               transformOrigin: "50% 0%",
             }}
           >
-            <ResponsivePicture
-              path={
-                member.fileName
-                  ? `/creative-team/${member.fileName}`
-                  : undefined
-              }
-              name={member.fileName ?? member.name}
-              src={member.photoUrl}
-              alt={member.alt}
-              width={400}
-              height={500}
-              className="object-[50%_0%]"
-            />
+            {member.fileName || member.photoUrl ? (
+              <ResponsivePicture
+                path={
+                  member.fileName
+                    ? `/creative-team/${member.fileName}`
+                    : undefined
+                }
+                name={member.fileName ?? member.name}
+                src={member.photoUrl}
+                alt={member.alt}
+                width={400}
+                height={500}
+                className="object-[50%_0%]"
+              />
+            ) : (
+              // No photo in the CMS: the member's initials instead.
+              <span
+                aria-hidden
+                className="flex size-full items-center justify-center text-5xl font-bold text-white/80"
+              >
+                {initials(member.name)}
+              </span>
+            )}
           </div>
         </div>
       </div>

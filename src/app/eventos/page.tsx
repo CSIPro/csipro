@@ -17,6 +17,7 @@ import {
   generateMetaDescription,
   generateMetaTitle,
 } from "@/constants/metadata";
+import { firstSearchParams, RawSearchParams } from "@/lib/search-params";
 import { toTypeLabel } from "@/lib/text";
 import {
   EVENT_STATUSES,
@@ -58,16 +59,11 @@ const SORT_OPTIONS = [
 ];
 
 export default async function EventsPage({
-  searchParams,
+  searchParams: rawSearchParams,
 }: {
-  searchParams?: {
-    page?: string;
-    q?: string;
-    estado?: string;
-    tipo?: string;
-    orden?: string;
-  };
+  searchParams?: RawSearchParams;
 }) {
+  const searchParams = firstSearchParams(rawSearchParams);
   const requestedPage = Math.floor(Number(searchParams?.page));
   // With nothing to narrow the list, an empty result isn't the filters' fault
   // (the CMS may be down, or the page number is past the end).
@@ -144,7 +140,8 @@ export default async function EventsPage({
               <EventsGrid events={events.docs} />
             ) : statuses.length === 1 &&
               statuses[0] === "proximos" &&
-              !searchParams?.q ? (
+              !searchParams?.q &&
+              !searchParams?.tipo ? (
               <EmptyState
                 icon={BellRing}
                 title="Aún no hay eventos próximos"

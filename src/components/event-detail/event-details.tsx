@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
   ArrowUpRight,
@@ -16,6 +15,7 @@ import { UnderConstruction } from "@/components/empty-state/under-construction";
 import { hasRichText } from "@/components/rich-text/converters/plaintext";
 import { RichText } from "@/components/rich-text/rich-text";
 import { accentGradient } from "@/constants/accent-colors";
+import { formatLab } from "@/lib/dates";
 import { hasText } from "@/lib/text";
 import { CMS_URL, cn, getSmallestImageNotThumbnail } from "@/lib/utils";
 import { PopulatedEvent } from "@/models/events";
@@ -145,9 +145,9 @@ export const EventDetails: FC<Props> = ({ event, dates, status }) => {
                     </p>
                     <p className="text-sm text-white/80">
                       <span className="inline-block font-medium text-white first-letter:uppercase">
-                        {format(date, "EEEE d MMM", { locale: es })}
+                        {formatLab(date, "EEEE d MMM", { locale: es })}
                       </span>{" "}
-                      · {format(date, "h:mm aaaa", { locale: es })}
+                      · {formatLab(date, "h:mm aaaa", { locale: es })}
                     </p>
                   </li>
                 ))}

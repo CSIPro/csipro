@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { ArrowRight, BellRing, CalendarCheck2 } from "lucide-react";
 import Image from "next/image";
@@ -8,6 +7,7 @@ import { FC } from "react";
 import { Chip, ChipIcon, ChipLabel } from "@/components/chip/chip";
 import { DotOrbit } from "@/components/decorations/dot-orbit";
 import { SocialButtons } from "@/components/socials/socials";
+import { formatLab } from "@/lib/dates";
 import { toTypeLabel } from "@/lib/text";
 import { CMS_URL, getSmallestImageNotThumbnail } from "@/lib/utils";
 import { fetchEventsOverview } from "@/services/events";
@@ -56,7 +56,7 @@ const NextEvent: FC<{ next: NonNullable<Overview["next"]> }> = ({ next }) => {
           {event.titulo}
         </span>
         <span className="line-clamp-1 text-sm text-white/55">
-          {format(date, "d MMM · h:mm aaaa", { locale: es })} · {event.lugar}
+          {formatLab(date, "d MMM · h:mm aaaa", { locale: es })} · {event.lugar}
         </span>
       </div>
       <span className="hidden shrink-0 items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white transition-colors group-hover:bg-primary/85 sm:flex">

@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
   ArrowRight,
@@ -19,6 +18,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { formatLab } from "@/lib/dates";
 import { CMS_URL, cn, getSmallestImageNotThumbnail } from "@/lib/utils";
 import { PopulatedProject, ProjectType } from "@/models/projects";
 
@@ -32,7 +32,7 @@ const TYPE_ICONS: Record<ProjectType, LucideIcon> = {
 const MAX_AVATARS = 4;
 
 const monthYear = (date: string) =>
-  format(new Date(date), "LLL yyyy", { locale: es });
+  formatLab(new Date(date), "LLL yyyy", { locale: es });
 
 // "Aplicación Web" → "Aplicación web"
 const sentenceCase = (text: string) =>

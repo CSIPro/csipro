@@ -1,4 +1,4 @@
-import { format, isSameDay, isSameMonth } from "date-fns";
+import { isSameDay, isSameMonth } from "date-fns";
 import { es } from "date-fns/locale";
 import { Clock, MapPin, Mic, Ticket } from "lucide-react";
 import Image from "next/image";
@@ -7,6 +7,7 @@ import { FC } from "react";
 import { Chip, ChipIcon, ChipLabel } from "@/components/chip/chip";
 import { CopyButton } from "@/components/copy-button/copy-button";
 import { EVENT_STATUS } from "@/components/event-card/event-card";
+import { formatLab, toLabTime } from "@/lib/dates";
 import { toTypeLabel } from "@/lib/text";
 import { CMS_URL, cn } from "@/lib/utils";
 import { PopulatedEvent } from "@/models/events";
@@ -30,29 +31,29 @@ const getStubDate = (dates: Array<Date>) => {
   const first = dates[0];
   const last = dates[dates.length - 1];
   const month = (date: Date) =>
-    format(date, "MMM", { locale: es }).replace(".", "").toUpperCase();
+    formatLab(date, "MMM", { locale: es }).replace(".", "").toUpperCase();
 
-  if (isSameDay(first, last)) {
+  if (isSameDay(toLabTime(first), toLabTime(last))) {
     return {
-      day: format(first, "d"),
+      day: formatLab(first, "d"),
       month: month(first),
-      detail: `${format(first, "EEEE", { locale: es })} · ${format(first, "yyyy")}`,
+      detail: `${formatLab(first, "EEEE", { locale: es })} · ${formatLab(first, "yyyy")}`,
     };
   }
 
-  if (isSameMonth(first, last)) {
+  if (isSameMonth(toLabTime(first), toLabTime(last))) {
     return {
-      day: `${format(first, "d")}–${format(last, "d")}`,
+      day: `${formatLab(first, "d")}–${formatLab(last, "d")}`,
       month: month(first),
-      detail: format(last, "yyyy"),
+      detail: formatLab(last, "yyyy"),
     };
   }
 
   // Across months, the start leads and the end goes below it.
   return {
-    day: format(first, "d"),
+    day: formatLab(first, "d"),
     month: month(first),
-    detail: `al ${format(last, "d MMM", { locale: es }).replace(".", "")} · ${format(last, "yyyy")}`,
+    detail: `al ${formatLab(last, "d MMM", { locale: es }).replace(".", "")} · ${formatLab(last, "yyyy")}`,
   };
 };
 
@@ -77,7 +78,7 @@ export const EventHero: FC<Props> = ({ event, dates, status }) => {
       icon: Clock,
       label:
         dates.length === 1
-          ? `${format(dates[0], "h:mm aaaa", { locale: es })} · ${formatDuration(event.duracion)}`
+          ? `${formatLab(dates[0], "h:mm aaaa", { locale: es })} · ${formatDuration(event.duracion)}`
           : `${dates.length} sesiones · ${formatDuration(event.duracion)}`,
     },
     { icon: MapPin, label: event.lugar },

@@ -207,8 +207,12 @@ export const fetchFilteredEvents = async ({
         )
       : [...ofType];
 
-  // By each event's last date, the same date the list used before.
-  const lastDate = (event: PopulatedEvent) => Math.max(...eventTimes(event));
+  // By each event's last date, the same date the list used before. An event
+  // saved without dates goes by when it was created, so the order stays put.
+  const lastDate = (event: PopulatedEvent) =>
+    event.fechas_horas.length > 0
+      ? Math.max(...eventTimes(event))
+      : new Date(event.createdAt).getTime();
   filtered.sort((a, b) =>
     sort === "antiguos" ? lastDate(a) - lastDate(b) : lastDate(b) - lastDate(a),
   );

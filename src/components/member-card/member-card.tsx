@@ -1,12 +1,12 @@
 "use client";
 
-import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import Image from "next/image";
 import Link from "next/link";
 import { FC, useEffect, useState } from "react";
 
 import { accentGradient } from "@/constants/accent-colors";
+import { formatLab } from "@/lib/dates";
 import { CMS_URL } from "@/lib/utils";
 import { PopulatedMember } from "@/models/members";
 
@@ -46,7 +46,7 @@ const getMetaLabel = (member: PopulatedMember) => {
 
   if (member.fecha_entrada) {
     parts.push(
-      `Desde ${format(new Date(member.fecha_entrada), "LLL yyyy", { locale: es })}`,
+      `Desde ${formatLab(new Date(member.fecha_entrada), "LLL yyyy", { locale: es })}`,
     );
   }
 

@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
   Cake,
@@ -18,6 +17,7 @@ import { RocketTrail } from "@/components/decorations/rocket-trail";
 import { MaskIcon, SocialButton } from "@/components/socials/socials";
 import { Button } from "@/components/ui/button";
 import { accentGradient } from "@/constants/accent-colors";
+import { formatLab } from "@/lib/dates";
 import { hasText } from "@/lib/text";
 import { CMS_URL, cn } from "@/lib/utils";
 import { PopulatedMember } from "@/models/members";
@@ -53,11 +53,11 @@ export const ProfileHero: FC<Props> = ({ member }) => {
   const facts = [
     member.fecha_entrada && {
       icon: CalendarDays,
-      label: `Desde ${format(new Date(member.fecha_entrada), "LLL yyyy", { locale: es })}`,
+      label: `Desde ${formatLab(new Date(member.fecha_entrada), "LLL yyyy", { locale: es })}`,
     },
     member.fecha_nacimiento && {
       icon: Cake,
-      label: format(new Date(member.fecha_nacimiento), "d 'de' MMMM", {
+      label: formatLab(new Date(member.fecha_nacimiento), "d 'de' MMMM", {
         locale: es,
       }),
     },

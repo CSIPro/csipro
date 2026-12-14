@@ -1,6 +1,5 @@
 "use client";
 
-import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
   ArrowUpRight,
@@ -18,6 +17,7 @@ import { FC, ReactNode, useEffect, useRef, useState } from "react";
 
 import { Chip, ChipIcon, ChipLabel } from "@/components/chip/chip";
 import { MilestoneKind } from "@/constants/timeline";
+import { formatLab, toLabTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { TimelineItem } from "@/services/timeline";
 
@@ -36,7 +36,7 @@ const KINDS: Record<
   logro: { label: "Logro", icon: Trophy, variant: "yellow" },
 };
 
-const yearOf = (date: string) => new Date(date).getFullYear();
+const yearOf = (date: string) => toLabTime(date).getFullYear();
 
 // The card's content, shared by plain milestones and the linked ones.
 const CardBody: FC<{ item: TimelineItem }> = ({ item }) => {
@@ -57,7 +57,7 @@ const CardBody: FC<{ item: TimelineItem }> = ({ item }) => {
             // panel), the year shows here.
             <span className="md:hidden lg:inline">{yearOf(item.date)}</span>
           ) : (
-            format(new Date(item.date), "LLL yyyy", { locale: es })
+            formatLab(new Date(item.date), "LLL yyyy", { locale: es })
           )}
         </span>
       </div>

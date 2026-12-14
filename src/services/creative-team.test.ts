@@ -136,6 +136,34 @@ describe("fetchCreativeTeam", () => {
     expect(team.members[0].photoUrl).toMatch(/foto-2-medium\.webp$/);
   });
 
+  it("skips only the entries it can't read", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const svg = { ...media(3, "Logo"), width: null, height: null };
+    respond(200, {
+      fotos: [{ imagen: svg }, { imagen: media(1, "Equipo en el lab") }],
+      integrantes: [
+        {
+          miembro: {
+            id: 7,
+            nombres: "Ana",
+            apellidos: "López",
+            slug: "ana-lopez",
+            foto: svg,
+          },
+          puesto: "Presidencia 2025",
+        },
+        { miembro: { id: 8 }, puesto: "Miembro" },
+      ],
+    });
+
+    const team = await fetchCreativeTeam();
+
+    expect(team.photos.map((photo) => photo.alt)).toEqual(["Equipo en el lab"]);
+    expect(team.members.map((member) => member.name)).toEqual(["Ana López"]);
+    // Her profile photo can't be read, so the card has none.
+    expect(team.members[0].photoUrl).toBeUndefined();
+  });
+
   it("falls back per part when only one of them is filled in", async () => {
     respond(200, { fotos: [], integrantes: null });
     const team = await fetchCreativeTeam();

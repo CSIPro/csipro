@@ -1,4 +1,4 @@
-import { format, formatDistanceStrict } from "date-fns";
+import { formatDistanceStrict } from "date-fns";
 import { es } from "date-fns/locale";
 import { GraduationCap, Mail, Rocket, SquareCode } from "lucide-react";
 import { FC, ReactNode } from "react";
@@ -7,12 +7,13 @@ import { CopyButton } from "@/components/copy-button/copy-button";
 import { MissingValue } from "@/components/empty-state/empty-state";
 import { InfoCard } from "@/components/info-card/info-card";
 import { MonoTechChip } from "@/components/tech-chip/mono-tech-chip";
+import { formatLab } from "@/lib/dates";
 import { PopulatedMember } from "@/models/members";
 
 import { getPositionName } from "./member-status";
 
 const monthYear = (date: string) =>
-  format(new Date(date), "LLL yyyy", { locale: es });
+  formatLab(new Date(date), "LLL yyyy", { locale: es });
 
 // "3 años", "8 meses"… How long the member has been (or was) in the lab.
 const getTenure = (member: PopulatedMember) => {
@@ -38,7 +39,7 @@ const getTenure = (member: PopulatedMember) => {
 
   // Graduated or inactive without an end date: show when they joined.
   return {
-    value: format(start, "yyyy"),
+    value: formatLab(start, "yyyy"),
     detail: "Año de ingreso",
   };
 };

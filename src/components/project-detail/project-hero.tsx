@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
   CalendarDays,
@@ -15,6 +14,7 @@ import { CSSProperties, FC } from "react";
 import { Chip, ChipIcon, ChipLabel } from "@/components/chip/chip";
 import { CsiproLogo } from "@/components/socials/logos/csipro-logo";
 import { Button } from "@/components/ui/button";
+import { formatLab } from "@/lib/dates";
 import { CMS_URL, cn, getSmallestImageNotThumbnail } from "@/lib/utils";
 import { PopulatedProject, ProjectStatus } from "@/models/projects";
 
@@ -42,7 +42,7 @@ export const ProjectStatusChip: FC<{
 const DEFAULT_COLOR = "#7145D6";
 
 const monthYear = (date: string) =>
-  format(new Date(date), "LLL yyyy", { locale: es });
+  formatLab(new Date(date), "LLL yyyy", { locale: es });
 
 const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? "" : "s"}`;

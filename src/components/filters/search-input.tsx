@@ -31,15 +31,18 @@ export const SearchInput: FC<Props> = ({
   const [text, setText] = useState(value ?? "");
   const timer = useRef<ReturnType<typeof setTimeout>>();
 
-  // Follow the URL when it changes elsewhere (back button, "Limpiar"…).
+  // Follow the URL when it changes elsewhere (back button, "Limpiar"…), but
+  // not while a keystroke is still waiting to be searched: that text is newer
+  // than whatever the URL says.
   useEffect(() => {
-    setText(value ?? "");
+    if (timer.current === undefined) setText(value ?? "");
   }, [value]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const search = (next: string) => {
     clearTimeout(timer.current);
+    timer.current = undefined;
     const query = next.trim();
     if (query !== (value ?? "")) setValue(query || null);
   };

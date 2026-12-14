@@ -17,6 +17,7 @@ import {
   generateMetaDescription,
   generateMetaTitle,
 } from "@/constants/metadata";
+import { firstSearchParams, RawSearchParams } from "@/lib/search-params";
 import {
   fetchFilteredProjects,
   PROJECT_STATUS_FILTERS,
@@ -66,16 +67,11 @@ const sentenceCase = (text: string) =>
   text.charAt(0) + text.slice(1).toLowerCase();
 
 export default async function ProjectsPage({
-  searchParams,
+  searchParams: rawSearchParams,
 }: {
-  searchParams?: {
-    page?: string;
-    q?: string;
-    estado?: string;
-    tipo?: string;
-    orden?: string;
-  };
+  searchParams?: RawSearchParams;
 }) {
+  const searchParams = firstSearchParams(rawSearchParams);
   const requestedPage = Math.floor(Number(searchParams?.page));
   // With nothing to narrow the list, an empty result isn't the filters' fault
   // (the CMS may be down, or the page number is past the end).
