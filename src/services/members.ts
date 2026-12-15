@@ -1,3 +1,4 @@
+import { devFixture } from "@/dev/fixture-data";
 import { parseEach } from "@/lib/parse-each";
 import { matchesSearch } from "@/lib/text";
 import { API_URL } from "@/lib/utils";
@@ -173,6 +174,9 @@ export const getMemberProjects = async (memberId: number) => {
 };
 
 export const countMembers = async () => {
+  const fixture = await devFixture("miembros/count");
+  if (fixture) return MembersCount.parse(fixture);
+
   const countRes = await fetch(`${API_URL}/miembros/count`, {
     next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },
   });

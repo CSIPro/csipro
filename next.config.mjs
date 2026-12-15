@@ -11,6 +11,12 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  // Dev only: the data toggle's fixture images (src/dev/fixtures.ts) are files
+  // from /public, served where the CMS serves its media.
+  async rewrites() {
+    if (process.env.NODE_ENV !== "development") return [];
+    return [{ source: "/api/media/fixtures/:path*", destination: "/:path*" }];
+  },
   images: {
     remotePatterns: [
       {

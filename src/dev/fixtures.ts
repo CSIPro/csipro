@@ -1,0 +1,476 @@
+// Dev-only stand-ins for CMS responses, picked with the data toggle (see
+// data-toggle.tsx). Each set is shaped like what the CMS returns, so it goes
+// through the same schemas and components as the real data.
+//
+// Images are files from /public, served at /api/media/fixtures/… by a dev
+// rewrite in next.config.mjs. They load when NEXT_PUBLIC_API_URL points at
+// this dev server (e.g. http://localhost:3001).
+
+export const FIXTURE_SETS = [
+  "demo",
+  "worst",
+  "empty",
+  "one",
+  "no-dates",
+] as const;
+export type FixtureSet = (typeof FIXTURE_SETS)[number];
+
+export type FixtureKey =
+  | "eventos"
+  | "proyectos"
+  | "miembros/count"
+  | "proyectos/count";
+
+const STAMP = "2026-01-01T00:00:00.000Z";
+const DAY = 24 * 60 * 60 * 1000;
+
+// A date relative to now at 18:00 Hermosillo time (01:00 UTC the next day),
+// so upcoming events stay upcoming whenever the fixture is viewed.
+const daysFromNow = (days: number) => {
+  const date = new Date(Date.now() + days * DAY);
+  date.setUTCHours(1, 0, 0, 0);
+  return date.toISOString();
+};
+
+let nextMediaId = 1;
+const media = (
+  path: string,
+  width: number,
+  height: number,
+  alt = "",
+  mimeType = path.endsWith(".png")
+    ? "image/png"
+    : path.endsWith(".svg")
+      ? "image/svg+xml"
+      : path.endsWith(".jpg") || path.endsWith(".JPG")
+        ? "image/jpeg"
+        : "image/webp",
+) => ({
+  id: nextMediaId++,
+  alt,
+  filename: path.split("/").pop()!,
+  mimeType,
+  filesize: 120_000,
+  width,
+  height,
+  url: `/api/media/fixtures${path}`,
+  createdAt: STAMP,
+  updatedAt: STAMP,
+});
+
+const PORTRAITS = [
+  "/creative-team/saul-ramos/saul-ramos-small.webp",
+  "/creative-team/karla-lerma/karla-lerma-small.webp",
+  "/creative-team/kevin-ochoa/kevin-ochoa-small.webp",
+  "/creative-team/andres-antelo/andres-antelo-small.webp",
+  "/creative-team/luis-hernandez/luis-hernandez-small.webp",
+  "/creative-team/veronica-rodriguez/veronica-rodriguez-small.webp",
+  "/creative-team/karolina-badilla/karolina-badilla-small.webp",
+];
+
+let nextMemberId = 1;
+const member = (
+  nombres: string,
+  apellidos: string,
+  short_name: string,
+  options: { photo?: string } = {},
+) => {
+  const id = nextMemberId++;
+  return {
+    id,
+    nombres,
+    apellidos,
+    short_name,
+    subtitle: "",
+    fecha_nacimiento: null,
+    email: `miembro${id}@example.com`,
+    redes: [],
+    portfolio: null,
+    sobre_mi: null,
+    estado: "activo",
+    slug: `miembro-${id}`,
+    fecha_entrada: STAMP,
+    fecha_salida: null,
+    foto: media(
+      options.photo ?? PORTRAITS[id % PORTRAITS.length],
+      400,
+      533,
+      short_name,
+    ),
+    "fotos-secundarias": [],
+    carrera: null,
+    tecnologias: [],
+    cargo: null,
+    intereses: [],
+    createdAt: STAMP,
+    updatedAt: STAMP,
+  };
+};
+
+type Member = ReturnType<typeof member>;
+
+let nextEventId = 1;
+const event = (fields: {
+  tipo: string;
+  titulo: string;
+  dates: Array<string>;
+  lugar: string;
+  cupos: number;
+  asistentes?: number;
+  participantes: Array<Member>;
+  image: ReturnType<typeof media>;
+  createdAt?: string;
+}) => {
+  const id = nextEventId++;
+  return {
+    id,
+    tipo: fields.tipo,
+    titulo: fields.titulo,
+    slug: `evento-${id}`,
+    fechas_horas: fields.dates.map((fecha_hora, index) => ({
+      id: `fecha-${id}-${index}`,
+      fecha_hora,
+    })),
+    descripcion: null,
+    asistentes: Array.from({ length: fields.asistentes ?? 0 }, (_, index) => ({
+      id: `asistente-${id}-${index}`,
+      nombre: "Asistente",
+      apellido: `${index + 1}`,
+      email: `asistente${index + 1}@example.com`,
+      expediente: null,
+    })),
+    requisitos: [],
+    publicaciones: [],
+    lugar: fields.lugar,
+    duracion: 2,
+    cupos: fields.cupos,
+    participantes: fields.participantes,
+    imagen_principal: fields.image,
+    imagenes_secundarias: [],
+    createdAt: fields.createdAt ?? STAMP,
+    updatedAt: STAMP,
+  };
+};
+
+const role = (id: number, name: string) => ({
+  id,
+  role: name,
+  description: null,
+  createdAt: STAMP,
+  updatedAt: STAMP,
+});
+
+let nextProjectId = 1;
+const project = (fields: {
+  nombre: string;
+  subtitulo: string;
+  tipo_sistema:
+    | "Aplicación Web"
+    | "Aplicación Móvil"
+    | "Aplicación de Escritorio";
+  estado: "Activo" | "Inactivo" | "Finalizado";
+  fecha_inicio: string;
+  fecha_termino?: string | null;
+  cover: ReturnType<typeof media>;
+  logo?: ReturnType<typeof media> | null;
+  color?: string | null;
+  participantes: Array<Member>;
+}) => {
+  const id = nextProjectId++;
+  return {
+    id,
+    nombre: fields.nombre,
+    participantes: fields.participantes.map((miembro, index) => ({
+      id: `participante-${id}-${index}`,
+      miembro,
+      descripcion: null,
+      roles: [{ id: `rol-${id}-${index}`, rol: role(1, "Desarrollo") }],
+    })),
+    tipo_sistema: fields.tipo_sistema,
+    logo: fields.logo ?? null,
+    slug: `proyecto-${id}`,
+    titles: [],
+    subtitulo: fields.subtitulo,
+    descripcion: null,
+    imagen_principal: fields.cover,
+    imagenes_secundarias: [],
+    tecnologias: [],
+    fecha_inicio: fields.fecha_inicio,
+    fecha_termino: fields.fecha_termino ?? null,
+    estado: fields.estado,
+    url: null,
+    github_url: null,
+    color: fields.color ?? null,
+    links: [],
+  };
+};
+
+const COVERS = {
+  braintive: media(
+    "/landing-hero/braintive/braintive-2024-1-small.webp",
+    1200,
+    675,
+    "Equipo de BrainTive",
+  ),
+  gen2020: media(
+    "/landing-hero/gen-2020-2025/miembros-csipro-gen-2020-2025-small.webp",
+    1200,
+    675,
+    "Generación 2020–2025",
+  ),
+  gen2017: media(
+    "/landing-hero/gen-2017-2024/miembros-csipro-gen-2017-2024-small.webp",
+    1200,
+    675,
+    "Generación 2017–2024",
+  ),
+  movilidad: media(
+    "/imagenes-temp/movilidad-cover.webp",
+    1080,
+    1080,
+    "Movilidad",
+  ),
+  movilidadLogo: media("/imagenes-temp/movilidad-logo.svg", 512, 512, "Logo"),
+  alfa: media("/imagenes-temp/alfa.png", 512, 512, "Alfa"),
+  github: media("/assets/github-event.jpg", 1200, 630, "Taller de GitHub"),
+};
+
+// ---------------------------------------------------------------------------
+// Demo: the kind data the design was drawn against.
+
+const demoTeam = [
+  member("Saúl", "Ramos", "Saúl Ramos"),
+  member("Karla", "Lerma", "Karla Lerma"),
+  member("Kevin", "Ochoa", "Kevin Ochoa"),
+];
+
+const demo = {
+  eventos: [
+    event({
+      tipo: "TALLER",
+      titulo: "Taller de Git y GitHub",
+      dates: [daysFromNow(9)],
+      lugar: "Laboratorio CSI PRO",
+      cupos: 30,
+      asistentes: 12,
+      participantes: demoTeam.slice(0, 2),
+      image: COVERS.github,
+    }),
+    event({
+      tipo: "CHARLA",
+      titulo: "Introducción a React",
+      dates: [daysFromNow(-20)],
+      lugar: "Auditorio 5K",
+      cupos: 40,
+      asistentes: 40,
+      participantes: demoTeam.slice(1),
+      image: COVERS.gen2020,
+    }),
+    event({
+      tipo: "HACKATHON",
+      titulo: "BrainTive 2024",
+      dates: [daysFromNow(-60), daysFromNow(-59)],
+      lugar: "Edificio 3K",
+      cupos: 60,
+      asistentes: 48,
+      participantes: demoTeam,
+      image: COVERS.braintive,
+    }),
+  ],
+  proyectos: [
+    project({
+      nombre: "Movilidad",
+      subtitulo: "Seguimiento de las rutas de transporte universitario.",
+      tipo_sistema: "Aplicación Móvil",
+      estado: "Activo",
+      fecha_inicio: "2025-08-01T12:00:00.000Z",
+      cover: COVERS.movilidad,
+      logo: COVERS.movilidadLogo,
+      color: "#1E40AF",
+      participantes: demoTeam,
+    }),
+    project({
+      nombre: "Sitio de CSI PRO",
+      subtitulo: "El sitio web del laboratorio.",
+      tipo_sistema: "Aplicación Web",
+      estado: "Activo",
+      fecha_inicio: "2024-02-01T12:00:00.000Z",
+      cover: COVERS.gen2020,
+      participantes: demoTeam.slice(0, 2),
+    }),
+    project({
+      nombre: "Alfa",
+      subtitulo: "Registro de asistencia por código QR.",
+      tipo_sistema: "Aplicación Web",
+      estado: "Finalizado",
+      fecha_inicio: "2023-01-15T12:00:00.000Z",
+      fecha_termino: "2023-12-15T12:00:00.000Z",
+      cover: COVERS.braintive,
+      logo: COVERS.alfa,
+      participantes: demoTeam.slice(2),
+    }),
+  ],
+  "miembros/count": { active: 24, graduated: 37, inactive: 5 },
+  "proyectos/count": { active: 4, inactive: 2, finished: 9 },
+};
+
+// ---------------------------------------------------------------------------
+// Worst case: values real editors and real members produce.
+
+const worstTeam = [
+  member(
+    "María José",
+    "de la Cruz y Fernández",
+    "María José de la Cruz y Fernández",
+  ),
+  member("Jo", "", "Jo"),
+  member(
+    "Christopher Alexander",
+    "Montgomery III",
+    "Christopher Montgomery III",
+  ),
+  // The CMS has no file at this path: the avatar 404s.
+  member("Seán", "O'Brien-Ó Súilleabháin", "Seán O'Brien", {
+    photo: "/media-eliminada/foto-perfil.jpg",
+  }),
+  member("Aleksandra", "Wiśniewska-Kowalczyk", "Aleksandra Wiśniewska"),
+  member("Đặng Thị", "Ngọc Hân", "Ngọc Hân"),
+  member("Konstantin", "Oberhauser-Wettstein", "Konstantin Oberhauser"),
+  member("Ana", "López", "Ana López"),
+  member("Luis", "Hernández", "Luis Hernández"),
+  member("Verónica", "Rodríguez", "Verónica Rodríguez"),
+  member("Andrés", "Antelo", "Andrés Antelo"),
+  member("Karolina", "Badilla", "Karolina Badilla"),
+];
+
+const worst = {
+  eventos: [
+    // Long title and type, a place copied from the university's directory,
+    // all nine organizers, and more sign-ups than spots.
+    event({
+      tipo: "Concurso de programación",
+      titulo:
+        "Taller de Introducción al Desarrollo de Aplicaciones Móviles Multiplataforma con React Native y Expo — Edición Primavera 2027",
+      dates: [daysFromNow(12), daysFromNow(13), daysFromNow(14)],
+      lugar:
+        "Auditorio del Departamento de Ingeniería Industrial, Edificio 5K, Universidad de Sonora, Blvd. Luis Encinas y Rosales s/n",
+      cupos: 30,
+      asistentes: 34,
+      participantes: worstTeam.slice(0, 9),
+      image: COVERS.gen2017,
+    }),
+    // Two-letter title, one spot left, a lowercase type, one organizer
+    // whose photo is gone, and a transparent logo as the event image.
+    event({
+      tipo: "meetup",
+      titulo: "IA",
+      dates: [daysFromNow(3)],
+      lugar: "5K-204",
+      cupos: 25,
+      asistentes: 24,
+      participantes: [worstTeam[3]],
+      image: COVERS.alfa,
+    }),
+    // A title as one unbroken word (a repo name) and an ongoing event.
+    event({
+      tipo: "HACKATHON",
+      titulo: "#HackathonUNISON2026-DesarrolloSustentableYMovilidadUrbana",
+      dates: [daysFromNow(-1), daysFromNow(1)],
+      lugar: "Por definir",
+      cupos: 0,
+      participantes: worstTeam.slice(1, 3),
+      image: COVERS.braintive,
+    }),
+    ...demo.eventos.slice(1),
+  ],
+  proyectos: [
+    // Longest name, subtitle at the CMS's 100-character limit, longest
+    // type, a finished period, twelve members and no logo or color.
+    project({
+      nombre:
+        "Sistema Integral de Gestión de Prácticas Profesionales y Servicio Social para la División de Ingeniería",
+      subtitulo:
+        "Plataforma para registrar, dar seguimiento y evaluar prácticas profesionales y el servicio social...",
+      tipo_sistema: "Aplicación de Escritorio",
+      estado: "Finalizado",
+      fecha_inicio: "2026-09-01T12:00:00.000Z",
+      fecha_termino: "2026-12-01T12:00:00.000Z",
+      cover: COVERS.gen2017,
+      participantes: worstTeam,
+    }),
+    // A repo-style name with no spaces, an editor's "-" as the subtitle,
+    // one member whose photo is gone, and a pale brand color behind a
+    // white logo.
+    project({
+      nombre: "csipro-sistema-de-seguimiento-de-egresados-v2",
+      subtitulo: "-",
+      tipo_sistema: "Aplicación Web",
+      estado: "Inactivo",
+      fecha_inicio: "2026-06-01T12:00:00.000Z",
+      cover: COVERS.movilidad,
+      logo: COVERS.movilidadLogo,
+      color: "#F4F4F5",
+      participantes: [worstTeam[3]],
+    }),
+    // One-letter name and no members at all.
+    project({
+      nombre: "Q",
+      subtitulo: "Cuestionarios.",
+      tipo_sistema: "Aplicación Móvil",
+      estado: "Activo",
+      fecha_inicio: "2026-03-01T12:00:00.000Z",
+      cover: media(
+        "/creative-team/kevin-ochoa/kevin-ochoa-small.webp",
+        400,
+        1600,
+        "Captura vertical",
+      ),
+      participantes: [],
+    }),
+    ...demo.proyectos,
+  ],
+  "miembros/count": { active: 1284, graduated: 1, inactive: 0 },
+  "proyectos/count": { active: 1, inactive: 0, finished: 0 },
+};
+
+// ---------------------------------------------------------------------------
+
+const one = {
+  eventos: [demo.eventos[0]],
+  proyectos: [demo.proyectos[0]],
+  "miembros/count": { active: 1, graduated: 1, inactive: 1 },
+  "proyectos/count": { active: 1, inactive: 1, finished: 1 },
+};
+
+const empty = {
+  eventos: [],
+  proyectos: [],
+  "miembros/count": { active: 0, graduated: 0, inactive: 0 },
+  "proyectos/count": { active: 0, inactive: 0, finished: 0 },
+};
+
+// An event saved without dates (the services already plan for it).
+const noDates = {
+  ...demo,
+  eventos: [
+    event({
+      tipo: "CHARLA",
+      titulo: "Charla sin fecha todavía",
+      dates: [],
+      lugar: "Por definir",
+      cupos: 30,
+      participantes: demoTeam.slice(0, 1),
+      image: COVERS.github,
+      createdAt: daysFromNow(0),
+    }),
+    ...demo.eventos,
+  ],
+};
+
+export const FIXTURES: Record<FixtureSet, Record<FixtureKey, unknown>> = {
+  demo,
+  worst,
+  empty,
+  one,
+  "no-dates": noDates,
+};
