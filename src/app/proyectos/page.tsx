@@ -1,4 +1,4 @@
-import { FolderSearch } from "lucide-react";
+import { CloudOff, FolderSearch } from "lucide-react";
 import { Metadata } from "next";
 
 import { AmbientGlows, Glow } from "@/components/decorations/ambient-glows";
@@ -74,7 +74,7 @@ export default async function ProjectsPage({
   const searchParams = firstSearchParams(rawSearchParams);
   const requestedPage = Math.floor(Number(searchParams?.page));
   // With nothing to narrow the list, an empty result isn't the filters' fault
-  // (the CMS may be down, or the page number is past the end).
+  // (the CMS has none yet; a CMS that can't be read is shown apart).
   const hasFilters = Boolean(
     searchParams?.q || searchParams?.estado || searchParams?.tipo,
   );
@@ -140,7 +140,13 @@ export default async function ProjectsPage({
               />
             </div>
 
-            {projects.docs.length > 0 ? (
+            {projects.failed ? (
+              <EmptyState
+                icon={CloudOff}
+                title="No pudimos cargar los proyectos"
+                description="Vuelve a intentarlo en un momento."
+              />
+            ) : projects.docs.length > 0 ? (
               <ul className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
                 {projects.docs.map((project) => (
                   <li key={project.id}>
@@ -156,12 +162,12 @@ export default async function ProjectsPage({
                     ? `No encontramos proyectos para “${searchParams.q}”`
                     : hasFilters
                       ? "No hay proyectos con estos filtros"
-                      : "No hay proyectos para mostrar"
+                      : "Aún no hay proyectos publicados"
                 }
                 description={
                   hasFilters
                     ? "Prueba con otras palabras o quita algún filtro del menú."
-                    : "Vuelve a intentarlo en un momento."
+                    : "Muy pronto compartiremos en qué estamos trabajando."
                 }
               />
             )}

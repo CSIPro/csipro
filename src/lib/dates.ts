@@ -16,3 +16,31 @@ export const formatLab = (
   pattern: string,
   options?: Parameters<typeof format>[2],
 ) => format(toLabTime(date), pattern, options);
+
+// How many different days (in Hermosillo) the dates fall on. Two sessions on
+// the same day count once.
+export const countLabDays = (dates: Array<Date | string | number>) =>
+  new Set(dates.map((date) => formatLab(date, "yyyy-MM-dd"))).size;
+
+// A short span of days, writing the month and year only where they change:
+// "26–28 dic 2026", "28 nov – 2 dic 2026", "30 dic 2026 – 2 ene 2027".
+export const formatLabDateRange = (
+  start: Date | string | number,
+  end: Date | string | number,
+  options?: Parameters<typeof format>[2],
+) => {
+  const [startYear, endYear] = [
+    formatLab(start, "yyyy"),
+    formatLab(end, "yyyy"),
+  ];
+  const [startMonth, endMonth] = [formatLab(start, "MM"), formatLab(end, "MM")];
+  const last = formatLab(end, "d MMM yyyy", options);
+
+  if (startYear !== endYear) {
+    return `${formatLab(start, "d MMM yyyy", options)} – ${last}`;
+  }
+  if (startMonth !== endMonth) {
+    return `${formatLab(start, "d MMM", options)} – ${last}`;
+  }
+  return `${formatLab(start, "d")}–${last}`;
+};

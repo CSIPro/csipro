@@ -70,7 +70,7 @@ export const fetchTimeline = async (): Promise<Array<TimelineItem>> => {
       yearOnly: false,
       ...milestone,
     })),
-    ...projects.map((project) => ({
+    ...(projects ?? []).map((project) => ({
       id: `proyecto-${project.id}`,
       kind: "proyecto" as const,
       date: project.fecha_inicio,

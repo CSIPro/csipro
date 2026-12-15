@@ -1,3 +1,4 @@
+import { devFixture } from "@/dev/fixture-data";
 import { parseEach } from "@/lib/parse-each";
 import { matchesSearch } from "@/lib/text";
 import { API_URL } from "@/lib/utils";
@@ -99,6 +100,9 @@ export const fetchPopulatedProjects = async (
 };
 
 export const countProjects = async () => {
+  const fixture = await devFixture("proyectos/count");
+  if (fixture) return ProjectsCount.parse(fixture);
+
   const countRes = await fetch(`${API_URL}/proyectos/count`, {
     next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },
   });
@@ -121,18 +125,27 @@ export const countProjects = async () => {
 
 // Every project, for the projects page: the lab has few, so filtering,
 // sorting and paging happen here. Next caches the request, so the header and
-// the list share it.
+// the list share it. Null when the CMS can't be reached or answers with
+// something unexpected; an empty list means it has no projects.
 export const fetchAllProjects = async () => {
+  const fixture = await devFixture("proyectos");
+  if (fixture) {
+    return parseEach("proyecto", fixture as Array<unknown>, PopulatedProject);
+  }
+
   const res = await fetch(`${API_URL}/proyectos?depth=2&limit=100`, {
     next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },
+  }).catch((error: unknown) => {
+    console.warn("CMS: couldn't reach proyectos", error);
+    return null;
   });
 
-  if (!res.ok) return [];
+  if (!res?.ok) return null;
 
   const parsed = CMSPaginatedResponse.safeParse(await res.json());
   if (!parsed.success) {
     console.warn("CMS: unexpected proyectos response", parsed.error);
-    return [];
+    return null;
   }
 
   return parseEach("proyecto", parsed.data.docs, PopulatedProject);
@@ -179,7 +192,8 @@ export const fetchFilteredProjects = async ({
   page,
   perPage,
 }: ProjectsQuery) => {
-  const projects = await fetchAllProjects();
+  const all = await fetchAllProjects();
+  const projects = all ?? [];
 
   const countByStatus = (list: Array<PopulatedProject>) => ({
     all: list.length,
@@ -220,6 +234,9 @@ export const fetchFilteredProjects = async ({
 
   return {
     docs: filtered.slice((currentPage - 1) * perPage, currentPage * perPage),
+    // The CMS couldn't be read: the list is empty because of that, not
+    // because there are no projects.
+    failed: all === null,
     counts: countByStatus(ofType),
     // The header summary always describes every project.
     totals: countByStatus(projects),

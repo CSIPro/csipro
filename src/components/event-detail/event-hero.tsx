@@ -26,8 +26,12 @@ const Notch: FC<{ className: string }> = ({ className }) => (
 );
 
 // The big date on the stub: one day, a range in one month, or the start of a
-// range across months.
+// range across months. A question mark while the event has no dates.
 const getStubDate = (dates: Array<Date>) => {
+  if (dates.length === 0) {
+    return { day: "?", month: "FECHA", detail: "Por confirmar" };
+  }
+
   const first = dates[0];
   const last = dates[dates.length - 1];
   const month = (date: Date) =>
@@ -77,9 +81,11 @@ export const EventHero: FC<Props> = ({ event, dates, status }) => {
     {
       icon: Clock,
       label:
-        dates.length === 1
-          ? `${formatLab(dates[0], "h:mm aaaa", { locale: es })} · ${formatDuration(event.duracion)}`
-          : `${dates.length} sesiones · ${formatDuration(event.duracion)}`,
+        dates.length === 0
+          ? `Horario por confirmar · ${formatDuration(event.duracion)}`
+          : dates.length === 1
+            ? `${formatLab(dates[0], "h:mm aaaa", { locale: es })} · ${formatDuration(event.duracion)}`
+            : `${dates.length} sesiones · ${formatDuration(event.duracion)}`,
     },
     { icon: MapPin, label: event.lugar },
     {

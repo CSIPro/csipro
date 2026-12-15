@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, FolderOpen } from "lucide-react";
+import { ArrowRight, CalendarDays, CloudOff, FolderOpen } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -234,11 +234,17 @@ export default async function Home() {
                 <EventsGrid events={latestEvents.docs} />
                 <SeeAllLink href="/eventos" label="Ver todos los eventos" />
               </>
+            ) : latestEvents.failed ? (
+              <EmptyState
+                icon={CloudOff}
+                title="No pudimos cargar los eventos"
+                description="Vuelve a intentarlo en un momento."
+              />
             ) : (
               <EmptyState
                 icon={CalendarDays}
-                title="No hay eventos para mostrar"
-                description="Vuelve a intentarlo en un momento o síguenos en redes para enterarte del siguiente."
+                title="Aún no hay eventos publicados"
+                description="Síguenos en redes para enterarte del siguiente."
               />
             )}
           </div>
@@ -261,11 +267,17 @@ export default async function Home() {
                 </ul>
                 <SeeAllLink href="/proyectos" label="Ver todos los proyectos" />
               </>
+            ) : latestProjects.failed ? (
+              <EmptyState
+                icon={CloudOff}
+                title="No pudimos cargar los proyectos"
+                description="Vuelve a intentarlo en un momento."
+              />
             ) : (
               <EmptyState
                 icon={FolderOpen}
-                title="No hay proyectos para mostrar"
-                description="Vuelve a intentarlo en un momento."
+                title="Aún no hay proyectos publicados"
+                description="Muy pronto compartiremos en qué estamos trabajando."
               />
             )}
           </div>

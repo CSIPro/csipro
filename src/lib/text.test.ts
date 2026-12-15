@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hasText } from "./text";
+import { hasText, initials } from "./text";
 
 describe("hasText", () => {
   it("accepts real text", () => {
@@ -12,5 +12,26 @@ describe("hasText", () => {
     for (const value of [null, undefined, "", "   ", "-", " — ", "--", "."]) {
       expect(hasText(value)).toBe(false);
     }
+  });
+});
+
+describe("initials", () => {
+  it("takes the first and last names' initials", () => {
+    expect(initials("Aleksandra Wiśniewska")).toBe("AW");
+    expect(initials("  Sam   Lee ")).toBe("SL");
+    expect(initials("dana")).toBe("D");
+  });
+
+  it("skips generational suffixes", () => {
+    expect(initials("Christopher Montgomery III")).toBe("CM");
+  });
+
+  it("keeps accents and emoji whole", () => {
+    expect(initials("Ólafur Ólafsson")).toBe("ÓÓ");
+    expect(initials("👩🏽‍💻 Priya")).toBe("👩🏽‍💻P");
+  });
+
+  it("is empty for an empty name", () => {
+    expect(initials("   ")).toBe("");
   });
 });

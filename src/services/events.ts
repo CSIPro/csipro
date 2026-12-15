@@ -1,3 +1,4 @@
+import { devFixture } from "@/dev/fixture-data";
 import { parseEach } from "@/lib/parse-each";
 import { matchesSearch } from "@/lib/text";
 import { API_URL } from "@/lib/utils";
@@ -100,13 +101,22 @@ export const fetchPopulatedEvents = async (
 
 // Every event, for the events page: the lab has few, so filtering, sorting
 // and paging happen here instead of in several CMS queries. Next caches the
-// request, so the header and the list share it.
+// request, so the header and the list share it. Null when the CMS can't be
+// reached or answers with something unexpected; an empty list means it has
+// no events.
 export const fetchAllEvents = async () => {
+  const fixture = await devFixture("eventos");
+  if (fixture)
+    return parseEach("evento", fixture as Array<unknown>, PopulatedEvent);
+
   const res = await fetch(`${API_URL}/eventos?depth=2&limit=100`, {
     next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },
+  }).catch((error: unknown) => {
+    console.warn("CMS: couldn't reach eventos", error);
+    return null;
   });
 
-  if (!res.ok) return null;
+  if (!res?.ok) return null;
 
   const parsed = CMSPaginatedResponse.safeParse(await res.json());
   if (!parsed.success) {
@@ -185,7 +195,8 @@ export const fetchFilteredEvents = async ({
   page,
   perPage,
 }: EventsQuery) => {
-  const events = (await fetchAllEvents()) ?? [];
+  const all = await fetchAllEvents();
+  const events = all ?? [];
   const now = Date.now();
 
   const matching = events.filter((event) =>
@@ -229,6 +240,9 @@ export const fetchFilteredEvents = async ({
 
   return {
     docs: filtered.slice((currentPage - 1) * perPage, currentPage * perPage),
+    // The CMS couldn't be read: the list is empty because of that, not
+    // because there are no events.
+    failed: all === null,
     counts,
     currentPage,
     totalPages,

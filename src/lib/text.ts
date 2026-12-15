@@ -20,3 +20,27 @@ export const matchesSearch = (text: string, query: string) => {
 // A CMS type in sentence case: "TALKS" → "Talks".
 export const toTypeLabel = (type: string) =>
   type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
+
+// Generational suffixes that aren't anyone's last name.
+const NAME_SUFFIXES = new Set(["jr", "jr.", "sr", "sr.", "ii", "iii", "iv"]);
+
+// The first letter of a text, whole even when it's an emoji or carries an
+// accent written as a separate character.
+const firstLetter = (word: string) =>
+  new Intl.Segmenter("es", { granularity: "grapheme" })
+    .segment(word)
+    .containing(0)?.segment ?? "";
+
+// Up to two letters for an avatar without a photo: the first and last names'
+// initials. "Christopher Montgomery III" → "CM", "Jo" → "J".
+export const initials = (name: string) => {
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .filter((word) => word && !NAME_SUFFIXES.has(word.toLowerCase()));
+  if (words.length === 0) return "";
+
+  const first = firstLetter(words[0]);
+  const last = words.length > 1 ? firstLetter(words[words.length - 1]) : "";
+  return `${first}${last}`.toLocaleUpperCase("es");
+};

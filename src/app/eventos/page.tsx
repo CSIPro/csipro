@@ -1,4 +1,4 @@
-import { BellRing, CalendarSearch } from "lucide-react";
+import { BellRing, CalendarSearch, CloudOff } from "lucide-react";
 import { Metadata } from "next";
 
 import { AmbientGlows, Glow } from "@/components/decorations/ambient-glows";
@@ -66,7 +66,7 @@ export default async function EventsPage({
   const searchParams = firstSearchParams(rawSearchParams);
   const requestedPage = Math.floor(Number(searchParams?.page));
   // With nothing to narrow the list, an empty result isn't the filters' fault
-  // (the CMS may be down, or the page number is past the end).
+  // (the CMS has none yet; a CMS that can't be read is shown apart).
   const hasFilters = Boolean(
     searchParams?.q || searchParams?.estado || searchParams?.tipo,
   );
@@ -136,7 +136,13 @@ export default async function EventsPage({
               />
             </div>
 
-            {events.docs.length > 0 ? (
+            {events.failed ? (
+              <EmptyState
+                icon={CloudOff}
+                title="No pudimos cargar los eventos"
+                description="Vuelve a intentarlo en un momento."
+              />
+            ) : events.docs.length > 0 ? (
               <EventsGrid events={events.docs} />
             ) : statuses.length === 1 &&
               statuses[0] === "proximos" &&
@@ -155,12 +161,12 @@ export default async function EventsPage({
                     ? `No encontramos eventos para “${searchParams.q}”`
                     : hasFilters
                       ? "No hay eventos con estos filtros"
-                      : "No hay eventos para mostrar"
+                      : "Aún no hay eventos publicados"
                 }
                 description={
                   hasFilters
                     ? "Prueba con otras palabras o quita algún filtro del menú."
-                    : "Vuelve a intentarlo en un momento."
+                    : "Síguenos en redes para enterarte del siguiente."
                 }
               />
             )}

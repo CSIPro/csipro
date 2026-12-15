@@ -1,10 +1,15 @@
-import { isFuture, isPast } from "date-fns";
+import { isFuture } from "date-fns";
 import { es } from "date-fns/locale";
 import { ArrowRight, Calendar, MapPin, Ticket } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 
+import { AvatarStack } from "@/components/avatar-stack/avatar-stack";
+import {
+  formatEventWhen,
+  getEventStatus,
+} from "@/components/event-detail/event-dates";
 import { Button } from "@/components/ui/button";
 import { formatLab } from "@/lib/dates";
 import { CMS_URL, cn, getSmallestImageNotThumbnail } from "@/lib/utils";
@@ -17,7 +22,6 @@ import {
   BrandingHeaderTitle,
 } from "../branding-header/branding-header";
 import { Chip, ChipLabel } from "../chip/chip";
-import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 
 export const chipVariants = {
   completed: {
@@ -59,10 +63,10 @@ export const EventCard: React.FC<EventCardProps> = ({
     .map((date) => new Date(date.fecha_hora))
     .sort((a, b) => a.getTime() - b.getTime());
 
-  const isCompleted = dates.every((date) => isPast(date));
-  const isScheduled = dates.every((date) => isFuture(date));
-
-  const isOngoing = !isCompleted && !isScheduled;
+  const status = getEventStatus(dates);
+  const isCompleted = status === "completed";
+  const isScheduled = status === "upcoming";
+  const isOngoing = status === "ongoing";
 
   const isMultiDay = dates.length > 1;
 
@@ -74,7 +78,9 @@ export const EventCard: React.FC<EventCardProps> = ({
         ? chipVariants["multiDay"]
         : chipVariants["singleDay"];
 
-  const nextDate = dates.find((date) => isFuture(date)) ?? dates[0];
+  // Undefined while the event has no dates.
+  const nextDate: Date | undefined =
+    dates.find((date) => isFuture(date)) ?? dates[0];
 
   const eventImage = getSmallestImageNotThumbnail(props.image);
 
@@ -82,8 +88,9 @@ export const EventCard: React.FC<EventCardProps> = ({
     return (
       <CompactEventCard
         {...props}
+        sortedDates={dates}
         nextDate={nextDate}
-        status={isCompleted ? "completed" : isOngoing ? "ongoing" : "upcoming"}
+        status={status}
       />
     );
   }
@@ -138,12 +145,16 @@ export const EventCard: React.FC<EventCardProps> = ({
           <div className="flex items-center gap-2">
             <Calendar size={16} />
             <span aria-label="Date">
-              {formatLab(nextDate, "PPP", { locale: es })}
+              {nextDate
+                ? formatLab(nextDate, "PPP", { locale: es })
+                : "Fecha por confirmar"}
             </span>
           </div>
-          <span aria-label="Time">
-            {formatLab(nextDate, "hh:mm aaaa", { locale: es })}
-          </span>
+          {nextDate ? (
+            <span aria-label="Time">
+              {formatLab(nextDate, "hh:mm aaaa", { locale: es })}
+            </span>
+          ) : null}
         </div>
         <div className="flex items-center gap-2">
           <MapPin size={16} />
@@ -168,13 +179,16 @@ export const EVENT_STATUS = {
 } as const;
 
 type CompactEventCardProps = Omit<EventCardProps, "variant"> & {
-  nextDate: Date;
+  /** The event's dates, oldest first. */
+  sortedDates: Array<Date>;
+  nextDate?: Date;
   status: keyof typeof EVENT_STATUS;
 };
 
 // The card used in the events list: image on top, then what, when and where.
 // The whole card opens the event; the organizers' photos open their profiles.
 const CompactEventCard: React.FC<CompactEventCardProps> = ({
+  sortedDates,
   nextDate,
   status,
   ...props
@@ -201,14 +215,23 @@ const CompactEventCard: React.FC<CompactEventCardProps> = ({
           )}
           loading="lazy"
         />
-        <span className="absolute left-3 top-3 flex items-center gap-1 rounded-lg bg-background/85 px-2 py-1 text-xs font-semibold uppercase text-white backdrop-blur">
-          CSI PRO
-          <span className="rounded bg-primary px-1">{props.type}</span>
+        {/* The type gives way to the status: a long one is cut short, with
+            the whole of it on hover. */}
+        <span className="absolute left-3 right-28 top-3 flex">
+          <span className="flex min-w-0 items-center gap-1 rounded-lg bg-background/85 px-2 py-1 text-xs font-semibold uppercase text-white backdrop-blur">
+            <span className="shrink-0">CSI PRO</span>
+            <span
+              title={props.type}
+              className="min-w-0 truncate rounded bg-primary px-1"
+            >
+              {props.type}
+            </span>
+          </span>
         </span>
         <Chip
           variant={variant}
           background
-          className="absolute right-3 top-3 bg-background/85 px-2.5 py-0.5 backdrop-blur"
+          className="absolute right-3 top-3 shrink-0 whitespace-nowrap bg-background/85 px-2.5 py-0.5 backdrop-blur"
         >
           <span className="size-1.5 rounded-full bg-current" aria-hidden />
           <ChipLabel className="text-xs xl:text-xs">{label}</ChipLabel>
@@ -216,7 +239,7 @@ const CompactEventCard: React.FC<CompactEventCardProps> = ({
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <h3 className="line-clamp-2 text-lg font-semibold leading-snug text-white">
+        <h3 className="line-clamp-2 text-lg font-semibold leading-snug text-white [overflow-wrap:anywhere]">
           {/* Stretched over the whole card, so any spot opens the event. */}
           <Link
             href={`/eventos/${props.slug}`}
@@ -232,10 +255,7 @@ const CompactEventCard: React.FC<CompactEventCardProps> = ({
             aria-hidden
             className="shrink-0 text-primary-light"
           />
-          <span>
-            {formatLab(nextDate, "d MMM yyyy", { locale: es })} ·{" "}
-            {formatLab(nextDate, "h:mm aaaa", { locale: es })}
-          </span>
+          <span>{formatEventWhen(sortedDates, nextDate)}</span>
         </p>
         <p className="flex items-center gap-2 text-sm text-white/60">
           <MapPin
@@ -243,7 +263,9 @@ const CompactEventCard: React.FC<CompactEventCardProps> = ({
             aria-hidden
             className="shrink-0 text-primary-light"
           />
-          <span className="line-clamp-1">{props.location}</span>
+          <span className="line-clamp-1" title={props.location}>
+            {props.location}
+          </span>
         </p>
         {status === "upcoming" ? (
           <p
@@ -259,35 +281,13 @@ const CompactEventCard: React.FC<CompactEventCardProps> = ({
           </p>
         ) : null}
 
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-primary-light/15 pt-3">
-          <ul className="relative z-10 flex pl-2">
-            {props.event.participantes.map((participant) => (
-              <li key={participant.id} className="-ml-2">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Link
-                      href={`/miembros/${participant.slug}`}
-                      aria-label={participant.short_name}
-                      className="block size-8 overflow-hidden rounded-full ring-2 ring-surface transition-transform hover:-translate-y-0.5"
-                    >
-                      <Image
-                        src={`${CMS_URL}${participant.foto.sizes?.thumbnail?.url ?? participant.foto.url}`}
-                        alt=""
-                        width={32}
-                        height={32}
-                        className="size-full object-cover"
-                        loading="lazy"
-                      />
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>{participant.short_name}</p>
-                  </TooltipContent>
-                </Tooltip>
-              </li>
-            ))}
-          </ul>
-          <span className="flex items-center gap-1 text-sm font-medium text-primary-light">
+        {/* The link wraps below the faces when both don't fit on one line. */}
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-primary-light/15 pt-3">
+          <AvatarStack
+            members={props.event.participantes}
+            label={`${props.event.participantes.length} ${props.event.participantes.length === 1 ? "organizador" : "organizadores"}`}
+          />
+          <span className="ml-auto flex shrink-0 items-center gap-1 text-sm font-medium text-primary-light">
             {status === "upcoming" ? "Inscribirme" : "Ver detalles"}
             <ArrowRight
               size={16}

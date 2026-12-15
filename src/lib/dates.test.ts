@@ -1,6 +1,7 @@
+import { es } from "date-fns/locale";
 import { describe, expect, it } from "vitest";
 
-import { formatLab } from "./dates";
+import { countLabDays, formatLab, formatLabDateRange } from "./dates";
 
 describe("formatLab", () => {
   it("shows times as they were in Hermosillo", () => {
@@ -14,5 +15,49 @@ describe("formatLab", () => {
     expect(formatLab("2023-03-07T03:00:00.000Z", "yyyy-MM-dd HH:mm")).toBe(
       "2023-03-06 20:00",
     );
+  });
+});
+
+describe("countLabDays", () => {
+  it("counts days in Hermosillo, once per day", () => {
+    expect(
+      countLabDays([
+        "2026-12-27T01:00:00.000Z", // 26 dic, 6:00 p.m.
+        "2026-12-26T17:00:00.000Z", // 26 dic, 10:00 a.m.
+        "2026-12-28T01:00:00.000Z", // 27 dic
+      ]),
+    ).toBe(2);
+  });
+});
+
+describe("formatLabDateRange", () => {
+  it("writes the month and year once within a month", () => {
+    expect(
+      formatLabDateRange(
+        "2026-12-27T01:00:00.000Z",
+        "2026-12-29T01:00:00.000Z",
+        { locale: es },
+      ),
+    ).toBe("26–28 dic 2026");
+  });
+
+  it("writes both months across months", () => {
+    expect(
+      formatLabDateRange(
+        "2026-11-29T01:00:00.000Z",
+        "2026-12-03T01:00:00.000Z",
+        { locale: es },
+      ),
+    ).toBe("28 nov – 2 dic 2026");
+  });
+
+  it("writes both years across years", () => {
+    expect(
+      formatLabDateRange(
+        "2026-12-31T01:00:00.000Z",
+        "2027-01-03T01:00:00.000Z",
+        { locale: es },
+      ),
+    ).toBe("30 dic 2026 – 2 ene 2027");
   });
 });

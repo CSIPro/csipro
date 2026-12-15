@@ -11,14 +11,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { FC } from "react";
 
+import { AvatarStack } from "@/components/avatar-stack/avatar-stack";
 import { ProjectStatusChip } from "@/components/project-detail/project-hero";
 import { CsiproLogo } from "@/components/socials/logos/csipro-logo";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { formatLab } from "@/lib/dates";
+import { hasText } from "@/lib/text";
 import { CMS_URL, cn, getSmallestImageNotThumbnail } from "@/lib/utils";
 import { PopulatedProject, ProjectType } from "@/models/projects";
 
@@ -27,9 +24,6 @@ const TYPE_ICONS: Record<ProjectType, LucideIcon> = {
   "Aplicación Móvil": Smartphone,
   "Aplicación de Escritorio": Monitor,
 };
-
-// How many faces the footer shows before folding the rest into "+N".
-const MAX_AVATARS = 4;
 
 const monthYear = (date: string) =>
   formatLab(new Date(date), "LLL yyyy", { locale: es });
@@ -58,9 +52,6 @@ export const ProjectListCard: FC<{ project: PopulatedProject }> = ({
   const period = project.fecha_termino
     ? `${monthYear(project.fecha_inicio)} – ${monthYear(project.fecha_termino)}`
     : `Desde ${monthYear(project.fecha_inicio)}`;
-
-  const shown = project.participantes.slice(0, MAX_AVATARS);
-  const hidden = project.participantes.length - shown.length;
 
   return (
     <article className="group relative flex h-full flex-col rounded-2xl border border-primary-light/35 bg-surface/70 transition duration-200 focus-within:ring-2 focus-within:ring-primary-light hover:-translate-y-1 hover:border-primary-light/75">
@@ -112,7 +103,7 @@ export const ProjectListCard: FC<{ project: PopulatedProject }> = ({
           />
         </div>
 
-        <h3 className="line-clamp-2 text-lg font-semibold leading-snug text-white">
+        <h3 className="line-clamp-2 text-lg font-semibold leading-snug text-white [overflow-wrap:anywhere]">
           {/* Stretched over the whole card, so any spot opens the project. */}
           <Link
             href={`/proyectos/${project.slug}`}
@@ -121,11 +112,15 @@ export const ProjectListCard: FC<{ project: PopulatedProject }> = ({
             {project.nombre}
           </Link>
         </h3>
-        <p className="line-clamp-2 text-sm text-white/60">
-          {project.subtitulo}
-        </p>
+        {hasText(project.subtitulo) ? (
+          <p className="line-clamp-2 text-sm text-white/60">
+            {project.subtitulo}
+          </p>
+        ) : null}
 
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/55">
+        {/* No separator between the two: each has its own icon, and a dot
+            would be left at the end of a line when they wrap. */}
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/55">
           <span className="flex items-center gap-1.5">
             <CalendarDays
               size={14}
@@ -133,9 +128,6 @@ export const ProjectListCard: FC<{ project: PopulatedProject }> = ({
               className="shrink-0 text-primary-light"
             />
             {period}
-          </span>
-          <span aria-hidden className="text-white/25">
-            ·
           </span>
           <span className="flex items-center gap-1.5">
             <TypeIcon
@@ -147,43 +139,13 @@ export const ProjectListCard: FC<{ project: PopulatedProject }> = ({
           </span>
         </p>
 
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-primary-light/15 pt-3">
-          <ul
-            className="relative z-10 flex pl-2"
-            aria-label={`${project.participantes.length} integrantes`}
-          >
-            {shown.map(({ id, miembro }) => (
-              <li key={id} className="-ml-2">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Link
-                      href={`/miembros/${miembro.slug}`}
-                      aria-label={miembro.short_name}
-                      className="block size-8 overflow-hidden rounded-full ring-2 ring-surface transition-transform hover:-translate-y-0.5"
-                    >
-                      <Image
-                        src={`${CMS_URL}${miembro.foto.sizes?.thumbnail?.url ?? miembro.foto.url}`}
-                        alt=""
-                        width={32}
-                        height={32}
-                        className="size-full object-cover"
-                        loading="lazy"
-                      />
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>{miembro.short_name}</p>
-                  </TooltipContent>
-                </Tooltip>
-              </li>
-            ))}
-            {hidden > 0 ? (
-              <li className="-ml-2 flex size-8 items-center justify-center rounded-full bg-primary text-xs font-medium text-white ring-2 ring-surface">
-                +{hidden}
-              </li>
-            ) : null}
-          </ul>
-          <span className="flex items-center gap-1 text-sm font-medium text-primary-light">
+        {/* The link wraps below the faces when both don't fit on one line. */}
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-primary-light/15 pt-3">
+          <AvatarStack
+            members={project.participantes.map(({ miembro }) => miembro)}
+            label={`${project.participantes.length} ${project.participantes.length === 1 ? "integrante" : "integrantes"}`}
+          />
+          <span className="ml-auto flex shrink-0 items-center gap-1 text-sm font-medium text-primary-light">
             Ver proyecto
             <ArrowRight
               size={16}
