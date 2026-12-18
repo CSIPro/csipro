@@ -2,8 +2,9 @@
 
 import { CalendarDays } from "lucide-react";
 import Image from "next/image";
-import { FC, useEffect, useRef, useState } from "react";
+import { FC } from "react";
 
+import { useImageFailed } from "@/lib/use-image-failed";
 import { CMS_URL, cn, getSmallestImageNotThumbnail } from "@/lib/utils";
 import { Media } from "@/models/media";
 
@@ -27,14 +28,7 @@ export const EventCover: FC<Props> = ({
   className,
   logoClassName,
 }) => {
-  const [failed, setFailed] = useState(false);
-  const element = useRef<HTMLImageElement>(null);
-
-  // An image that failed before React hydrated never fires onError.
-  useEffect(() => {
-    const img = element.current;
-    if (img?.complete && img.naturalWidth === 0) setFailed(true);
-  }, []);
+  const { failed, onError, ref } = useImageFailed();
 
   if (failed) {
     return (
@@ -51,14 +45,14 @@ export const EventCover: FC<Props> = ({
 
   return (
     <Image
-      ref={element}
+      ref={ref}
       src={`${CMS_URL}${getSmallestImageNotThumbnail(image).url}`}
       alt={image.alt}
       fill
       sizes={sizes}
       unoptimized={unoptimized}
       loading="lazy"
-      onError={() => setFailed(true)}
+      onError={onError}
       className={cn(
         isLogo ? cn("object-contain", logoClassName) : "object-cover",
         className,

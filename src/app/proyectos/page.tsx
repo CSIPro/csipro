@@ -78,9 +78,11 @@ export default async function ProjectsPage({
   const hasFilters = Boolean(
     searchParams?.q || searchParams?.estado || searchParams?.tipo,
   );
-  // Ignore unknown values instead of filtering by them.
+  // Ignore unknown values instead of filtering by them. Own keys only, so
+  // "constructor" and the like don't count as statuses.
   const statuses = (searchParams?.estado?.split(",") ?? []).filter(
-    (value): value is ProjectStatusFilter => value in PROJECT_STATUS_FILTERS,
+    (value): value is ProjectStatusFilter =>
+      Object.hasOwn(PROJECT_STATUS_FILTERS, value),
   );
   const projects = await fetchFilteredProjects({
     query: searchParams?.q,

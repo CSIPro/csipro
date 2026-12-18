@@ -1,12 +1,5 @@
 import { es } from "date-fns/locale";
-import {
-  ArrowRight,
-  CalendarDays,
-  Globe,
-  LucideIcon,
-  Monitor,
-  Smartphone,
-} from "lucide-react";
+import { ArrowRight, CalendarDays } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { FC } from "react";
@@ -17,13 +10,14 @@ import { CsiproLogo } from "@/components/socials/logos/csipro-logo";
 import { formatLab } from "@/lib/dates";
 import { hasText } from "@/lib/text";
 import { CMS_URL, cn, getSmallestImageNotThumbnail } from "@/lib/utils";
-import { PopulatedProject, ProjectType } from "@/models/projects";
+import { PopulatedProject } from "@/models/projects";
 
-const TYPE_ICONS: Record<ProjectType, LucideIcon> = {
-  "Aplicación Web": Globe,
-  "Aplicación Móvil": Smartphone,
-  "Aplicación de Escritorio": Monitor,
-};
+import { ProjectCover } from "./project-cover";
+import { PROJECT_TYPE_ICONS } from "./project-type-icons";
+
+// Past this many characters, the name may not fit in the card's two lines, so
+// the link carries it whole as a tooltip.
+const LONG_NAME = 50;
 
 const monthYear = (date: string) =>
   formatLab(new Date(date), "LLL yyyy", { locale: es });
@@ -48,7 +42,7 @@ export const ProjectListCard: FC<{ project: PopulatedProject }> = ({
   const logo = project.logo
     ? (getSmallestImageNotThumbnail(project.logo) ?? project.logo)
     : null;
-  const TypeIcon = TYPE_ICONS[project.tipo_sistema];
+  const TypeIcon = PROJECT_TYPE_ICONS[project.tipo_sistema];
   const period = project.fecha_termino
     ? `${monthYear(project.fecha_inicio)} – ${monthYear(project.fecha_termino)}`
     : `Desde ${monthYear(project.fecha_inicio)}`;
@@ -60,18 +54,17 @@ export const ProjectListCard: FC<{ project: PopulatedProject }> = ({
       {/* 4:3 keeps most of a square cover (phones in mockups stay whole)
           without making the card too tall. */}
       <div className="relative aspect-[4/3] overflow-hidden rounded-t-2xl bg-surface">
-        <Image
-          src={`${CMS_URL}${imageUrl}`}
+        <ProjectCover
+          url={imageUrl}
           alt={cover.alt}
-          fill
+          type={project.tipo_sistema}
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
           className={cn(
-            "object-cover transition-transform duration-300 group-hover:scale-105",
+            "transition-transform duration-300 group-hover:scale-105",
             // Square covers often have the project's name at the top, so
             // they're anchored there; tall photos stay centered on people.
             isTall ? "object-center" : "object-top",
           )}
-          loading="lazy"
         />
       </div>
 
@@ -107,6 +100,9 @@ export const ProjectListCard: FC<{ project: PopulatedProject }> = ({
           {/* Stretched over the whole card, so any spot opens the project. */}
           <Link
             href={`/proyectos/${project.slug}`}
+            title={
+              project.nombre.length > LONG_NAME ? project.nombre : undefined
+            }
             className="after:absolute after:inset-0 focus-visible:outline-none"
           >
             {project.nombre}

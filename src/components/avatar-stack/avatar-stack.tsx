@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { FC, useEffect, useRef, useState } from "react";
+import { FC } from "react";
 
 import {
   Tooltip,
@@ -10,6 +10,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { initials } from "@/lib/text";
+import { useImageFailed } from "@/lib/use-image-failed";
 import { CMS_URL } from "@/lib/utils";
 import { Member } from "@/models/members";
 
@@ -19,14 +20,7 @@ const MAX_AVATARS = 4;
 // A member's photo, or their initials when the photo is missing or fails to
 // load.
 const Avatar: FC<{ member: Member }> = ({ member }) => {
-  const [failed, setFailed] = useState(false);
-  const image = useRef<HTMLImageElement>(null);
-
-  // A photo that failed before React hydrated never fires onError.
-  useEffect(() => {
-    const element = image.current;
-    if (element?.complete && element.naturalWidth === 0) setFailed(true);
-  }, []);
+  const { failed, onError, ref } = useImageFailed();
   const photo = member.foto.sizes?.thumbnail?.url ?? member.foto.url;
 
   return failed ? (
@@ -38,14 +32,14 @@ const Avatar: FC<{ member: Member }> = ({ member }) => {
     </span>
   ) : (
     <Image
-      ref={image}
+      ref={ref}
       src={`${CMS_URL}${photo}`}
       alt=""
       width={32}
       height={32}
       className="size-full object-cover"
       loading="lazy"
-      onError={() => setFailed(true)}
+      onError={onError}
     />
   );
 };

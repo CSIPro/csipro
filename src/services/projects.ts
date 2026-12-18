@@ -124,8 +124,9 @@ export const countProjects = async () => {
 };
 
 // Every project, for the projects page: the lab has few, so filtering,
-// sorting and paging happen here. Next caches the request, so the header and
-// the list share it. Null when the CMS can't be reached or answers with
+// sorting and paging happen here. pagination=false: a limit would silently
+// drop projects from the list, the counts and the search. Next caches the
+// request, so the header and the list share it. Null when the CMS can't be reached or answers with
 // something unexpected; an empty list means it has no projects.
 export const fetchAllProjects = async () => {
   const fixture = await devFixture("proyectos");
@@ -133,7 +134,7 @@ export const fetchAllProjects = async () => {
     return parseEach("proyecto", fixture as Array<unknown>, PopulatedProject);
   }
 
-  const res = await fetch(`${API_URL}/proyectos?depth=2&limit=100`, {
+  const res = await fetch(`${API_URL}/proyectos?depth=2&pagination=false`, {
     next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },
   }).catch((error: unknown) => {
     console.warn("CMS: couldn't reach proyectos", error);
@@ -142,7 +143,10 @@ export const fetchAllProjects = async () => {
 
   if (!res?.ok) return null;
 
-  const parsed = CMSPaginatedResponse.safeParse(await res.json());
+  // Only the docs: without pagination, the paging fields say nothing.
+  const parsed = CMSPaginatedResponse.pick({ docs: true }).safeParse(
+    await res.json(),
+  );
   if (!parsed.success) {
     console.warn("CMS: unexpected proyectos response", parsed.error);
     return null;
