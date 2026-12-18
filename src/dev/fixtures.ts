@@ -452,6 +452,22 @@ const worst = {
       ),
       participantes: [],
     }),
+    // The cover's file is gone from storage: the image 404s, with the long
+    // alt text editors write for accessibility.
+    project({
+      nombre: "Seguimiento de egresados",
+      subtitulo: "Encuesta anual a egresados.",
+      tipo_sistema: "Aplicación Web",
+      estado: "Activo",
+      fecha_inicio: "2026-02-01T12:00:00.000Z",
+      cover: media(
+        "/media-eliminada/portada.jpg",
+        1200,
+        675,
+        "Captura de pantalla de la página principal del sistema de seguimiento de egresados, con la gráfica de empleabilidad por generación",
+      ),
+      participantes: worstTeam.slice(4, 6),
+    }),
     ...demo.proyectos,
   ],
   "miembros/count": { active: 1284, graduated: 1, inactive: 0 },
@@ -492,9 +508,9 @@ const noDates = {
   ],
 };
 
-// A hundred events, more than fit on ten pages, with the kinds of titles and
-// places the lab really uses. Most are past, as in a
-// lab that has run for years.
+// A hundred events and a hundred projects. The events, more than fit on ten
+// pages, have the kinds of titles and places the lab really uses. Most are
+// past, as in a lab that has run for years.
 const MANY_TITLES = [
   "Taller de Git y GitHub",
   "Introducción a React",
@@ -509,8 +525,49 @@ const MANY_TYPES = ["TALLER", "CHARLA", "HACKATHON", "CONCURSO", "MEETUP"];
 const MANY_PLACES = ["Laboratorio CSI PRO", "Auditorio 5K", "Edificio 3K"];
 const MANY_COVERS = [COVERS.github, COVERS.gen2020, COVERS.braintive];
 
+// A lab with years of projects, so pagination has twelve pages to show.
+const MANY_PROJECT_TYPES = [
+  "Aplicación Web",
+  "Aplicación Móvil",
+  "Aplicación de Escritorio",
+] as const;
+const MANY_PROJECT_STATES = [
+  "Activo",
+  "Finalizado",
+  "Inactivo",
+  "Activo",
+] as const;
+const MANY_PROJECT_COVERS = [
+  COVERS.gen2020,
+  COVERS.braintive,
+  COVERS.movilidad,
+];
+
+const manyProjects = Array.from({ length: 100 }, (_, index) => {
+  const estado = MANY_PROJECT_STATES[index % MANY_PROJECT_STATES.length];
+  const start = new Date(Date.UTC(2019, 0, 15) + index * 25 * DAY);
+  return project({
+    nombre:
+      index % 9 === 0
+        ? `Sistema de Gestión Académica y Administrativa, módulo ${index + 1}`
+        : `Proyecto ${index + 1}`,
+    subtitulo: `Descripción corta del proyecto ${index + 1}.`,
+    tipo_sistema: MANY_PROJECT_TYPES[index % MANY_PROJECT_TYPES.length],
+    estado,
+    fecha_inicio: start.toISOString(),
+    fecha_termino:
+      estado === "Finalizado"
+        ? new Date(start.getTime() + 200 * DAY).toISOString()
+        : null,
+    cover: MANY_PROJECT_COVERS[index % MANY_PROJECT_COVERS.length],
+    participantes: worstTeam.slice(0, index % 6),
+  });
+});
+
 const many = {
   ...demo,
+  proyectos: manyProjects,
+  "proyectos/count": { active: 50, inactive: 25, finished: 25 },
   eventos: Array.from({ length: 100 }, (_, index) =>
     event({
       tipo: MANY_TYPES[index % MANY_TYPES.length],

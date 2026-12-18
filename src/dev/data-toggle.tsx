@@ -13,7 +13,7 @@ const OPTIONS = [
   { value: "empty", label: "Empty" },
   { value: "one", label: "One" },
   { value: "no-dates", label: "Event without dates" },
-  { value: "many", label: "100 events" },
+  { value: "many", label: "100 items" },
 ] as const;
 
 const readCookie = () =>
