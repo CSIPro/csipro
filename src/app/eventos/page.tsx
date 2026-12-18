@@ -1,23 +1,30 @@
+import { BellRing, CalendarSearch, CloudOff } from "lucide-react";
 import { Metadata } from "next";
 
-import { InfiniteEvents } from "@/components/events-section/infinite-events";
-import { GlowContainer, Glow } from "@/components/glow/glow";
+import { AmbientGlows, Glow } from "@/components/decorations/ambient-glows";
+import { HeroBackdrop } from "@/components/decorations/hero-backdrop";
+import { EmptyState } from "@/components/empty-state/empty-state";
+import { EventsGrid } from "@/components/events-section/events-grid";
+import { EventsHero } from "@/components/events-section/events-hero";
+import { SearchInput } from "@/components/filters/search-input";
+import { SortMenu } from "@/components/filters/sort-menu";
 import { Navbar } from "@/components/navbar/navbar";
 import { Section } from "@/components/section/section";
+import { SectionPagination } from "@/components/section-pagination/section-pagination";
 import { SectionTitle } from "@/components/section-title/section-title";
-import {
-  Facebook,
-  GitHub,
-  Instagram,
-  LinkedIn,
-  Twitter,
-} from "@/components/socials/socials";
 import {
   defaultKeywords,
   generateMetaDescription,
   generateMetaTitle,
 } from "@/constants/metadata";
-import { fetchPopulatedEvents } from "@/services/events";
+import { firstSearchParams, RawSearchParams } from "@/lib/search-params";
+import { toTypeLabel } from "@/lib/text";
+import {
+  EVENT_STATUSES,
+  EventStatus,
+  fetchEventsOverview,
+  fetchFilteredEvents,
+} from "@/services/events";
 
 export const metadata: Metadata = {
   title: generateMetaTitle("Eventos"),
@@ -33,90 +40,154 @@ export const metadata: Metadata = {
   ],
 };
 
-export default async function EventsPage() {
-  const limit = 6;
-  const events = await fetchPopulatedEvents(limit, 1);
+const EVENTS_PER_PAGE = 9;
+const EVENTS_SECTION_ID = "eventos";
+
+// Mirrored from Proyectos so each page feels its own: warm light on the
+// left, cool on the right, all below the search and filter row.
+const LIST_GLOWS: Array<Glow> = [
+  { color: "orange", x: 10, y: 50, size: 32, opacity: 0.4 },
+  { color: "magenta", x: 14, y: 66, size: 28, opacity: 0.55 },
+  { color: "purple", x: 90, y: 45, size: 40, opacity: 0.55 },
+  { color: "cyan", x: 86, y: 62, size: 24, opacity: 0.25 },
+];
+
+// The first option is the default (newest first) and clears the param.
+const SORT_OPTIONS = [
+  { value: "", label: "Más recientes" },
+  { value: "antiguos", label: "Más antiguos" },
+];
+
+export default async function EventsPage({
+  searchParams: rawSearchParams,
+}: {
+  searchParams?: RawSearchParams;
+}) {
+  const searchParams = firstSearchParams(rawSearchParams);
+  const requestedPage = Math.floor(Number(searchParams?.page));
+  // With nothing to narrow the list, an empty result isn't the filters' fault
+  // (the CMS has none yet; a CMS that can't be read is shown apart).
+  const hasFilters = Boolean(
+    searchParams?.q || searchParams?.estado || searchParams?.tipo,
+  );
+  // Ignore unknown values instead of filtering by them.
+  const statuses = (searchParams?.estado?.split(",") ?? []).filter(
+    (value): value is EventStatus =>
+      (EVENT_STATUSES as ReadonlyArray<string>).includes(value),
+  );
+  const [events, overview] = await Promise.all([
+    fetchFilteredEvents({
+      query: searchParams?.q,
+      statuses,
+      types: searchParams?.tipo?.split(",").filter(Boolean),
+      sort: searchParams?.orden === "antiguos" ? "antiguos" : undefined,
+      page: requestedPage >= 1 ? requestedPage : 1,
+      perPage: EVENTS_PER_PAGE,
+    }),
+    fetchEventsOverview(),
+  ]);
+
+  const statusFilters = [
+    { value: "proximos", label: "Próximos", count: events.counts.proximos },
+    {
+      value: "finalizados",
+      label: "Finalizados",
+      count: events.counts.finalizados,
+    },
+  ];
+  const typeFilters = events.types.map(({ type, count }) => ({
+    value: type.toLowerCase(),
+    label: toTypeLabel(type),
+    count,
+  }));
 
   return (
     <>
       <Navbar titles={["TECH", "INSIGHTS", "TALKS", "WORKSHOPS", "EVENTS"]} />
       <main className="w-full">
         <Section>
-          <div className="absolute left-1/2 top-0 z-0 h-[50%] w-full -translate-x-1/2 overflow-hidden ">
-            <svg
-              className="absolute inset-0 h-full w-full"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <defs>
-                <pattern
-                  id="grid"
-                  width="35"
-                  height="35"
-                  patternUnits="userSpaceOnUse"
-                >
-                  <path
-                    d="M 35 0 L 0 0 0 35"
-                    fill="none"
-                    stroke="#3b2f58"
-                    strokeWidth="0.5"
-                  />
-                </pattern>
-                <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="40%" stopColor="white" />
-                  <stop offset="100%" stopColor="transparent" />
-                </linearGradient>
-                <mask id="fade-mask">
-                  <rect width="100%" height="100%" fill="url(#fade)" />
-                </mask>
-              </defs>
-              <rect
-                width="100%"
-                height="100%"
-                fill="url(#grid)"
-                mask="url(#fade-mask)"
-              />
-            </svg>
-
-            <GlowContainer className="relative z-10 h-[8rem] sm:h-[12rem] lg:h-[100rem]">
-              <Glow
-                size="normal"
-                className="absolute left-1/2 top-1 -translate-x-1/2 -translate-y-2/3 bg-[radial-gradient(circle,rgba(95,54,190,0.62)_0%,rgba(95,54,190,0)_100%)]"
-              />
-            </GlowContainer>
-          </div>
-
-          <div className="relative z-10">
-            <h1 className="px-4 pt-10 text-center text-4xl font-bold sm:text-6xl lg:pt-20">
-              ¡No te pierdas ningún <span className="text-primary">evento</span>
-              !
-            </h1>
-
-            <p className="justify-center p-2 text-center text-base sm:text-xl">
-              Inscríbete para ampliar tus conocimientos
-            </p>
-            {/* <div className="rounded-2xl border border-[#281D3A] p-3 shadow-inner lg:p-4">
-              <SearchBar
-                shortPlaceholder="Buscar eventos..."
-                longPlaceholder="Busca eventos, por categoría, organizador, orador..."
-              />
-            </div> */}
-
-            <p className="justify-center p-2 text-center text-base sm:text-xl">
-              Entérate al instante en nuestras redes sociales
-            </p>
-
-            <div className="flex items-center justify-center gap-2 pb-10">
-              <Twitter />
-              <Facebook />
-              <Instagram />
-              <LinkedIn />
-              <GitHub />
-            </div>
-          </div>
+          <HeroBackdrop />
+          <EventsHero overview={overview} />
         </Section>
-        <Section innerClassName="pb-16">
-          <SectionTitle>Eventos</SectionTitle>
-          <InfiniteEvents limit={limit} initialData={events ?? undefined} />
+        <Section
+          className="isolate"
+          innerClassName="gap-12 pb-16 pt-8 lg:gap-16 lg:pt-12"
+        >
+          <AmbientGlows glows={LIST_GLOWS} />
+          <SectionTitle id={EVENTS_SECTION_ID} className="scroll-mt-24">
+            EVENTOS
+          </SectionTitle>
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 sm:px-10 lg:px-12">
+            <div className="flex items-center justify-between gap-2">
+              <SearchInput
+                placeholder="Buscar por nombre, lugar u organizador…"
+                label="Buscar eventos"
+              />
+              <SortMenu
+                param="orden"
+                options={SORT_OPTIONS}
+                label="Ordenar"
+                filters={[
+                  ...(typeFilters.length > 1
+                    ? [{ param: "tipo", label: "Tipo", options: typeFilters }]
+                    : []),
+                  { param: "estado", label: "Estado", options: statusFilters },
+                ]}
+              />
+            </div>
+
+            {events.failed ? (
+              <EmptyState
+                icon={CloudOff}
+                title="No pudimos cargar los eventos"
+                description="Vuelve a intentarlo en un momento."
+              />
+            ) : events.docs.length > 0 ? (
+              <EventsGrid events={events.docs} />
+            ) : statuses.length === 1 &&
+              statuses[0] === "proximos" &&
+              !searchParams?.q &&
+              !searchParams?.tipo ? (
+              <EmptyState
+                icon={BellRing}
+                title="Aún no hay eventos próximos"
+                description="Muy pronto anunciaremos el siguiente. Síguenos en redes para enterarte al instante."
+              />
+            ) : (
+              <EmptyState
+                icon={CalendarSearch}
+                title={
+                  searchParams?.q
+                    ? `No encontramos eventos para “${searchParams.q}”`
+                    : hasFilters
+                      ? "No hay eventos con estos filtros"
+                      : "Aún no hay eventos publicados"
+                }
+                description={
+                  hasFilters
+                    ? "Prueba con otras palabras o quita algún filtro del menú."
+                    : "Síguenos en redes para enterarte del siguiente."
+                }
+              />
+            )}
+
+            {events.totalPages > 1 ? (
+              <SectionPagination
+                className="pt-4"
+                currentPage={events.currentPage}
+                totalPages={events.totalPages}
+                prevPage={
+                  events.currentPage > 1 ? events.currentPage - 1 : null
+                }
+                nextPage={
+                  events.currentPage < events.totalPages
+                    ? events.currentPage + 1
+                    : null
+                }
+                scrollId={EVENTS_SECTION_ID}
+              />
+            ) : null}
+          </div>
         </Section>
       </main>
     </>

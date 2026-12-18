@@ -8,9 +8,10 @@ import {
 } from "@/models/members";
 import { fetchPopulatedMembers } from "@/services/members";
 
-export const useMemberByName = (shortName: string) => {
+export const useMemberByName = (shortName: string, enabled = true) => {
   return useQuery({
     queryKey: ["member", shortName],
+    enabled: enabled && shortName.length > 0,
     queryFn: async () => {
       const query = {
         depth: 1,

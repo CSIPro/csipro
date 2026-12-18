@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { formatLab } from "@/lib/dates";
 
 interface Props {
   date: Date;
@@ -7,7 +7,7 @@ interface Props {
 export const EventDateItem = ({ date }: Props) => {
   return (
     <span className="rounded-full bg-primary/20 px-2 py-1 text-white">
-      {format(date, "dd/MMM/yy '@' HH:mm 'h'")}
+      {formatLab(date, "dd/MMM/yy '@' HH:mm 'h'")}
     </span>
   );
 };

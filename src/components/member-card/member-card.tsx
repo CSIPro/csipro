@@ -1,240 +1,151 @@
-import { format } from "date-fns";
+"use client";
+
 import { es } from "date-fns/locale";
-import { CalendarCheck2, Terminal } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { FC } from "react";
+import { FC, useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { accentGradient } from "@/constants/accent-colors";
+import { formatLab } from "@/lib/dates";
+import { initials } from "@/lib/text";
+import { useImageFailed } from "@/lib/use-image-failed";
 import { CMS_URL } from "@/lib/utils";
 import { PopulatedMember } from "@/models/members";
-import { Position } from "@/models/positions";
-import { PopulatedSocialMedia } from "@/models/social-media";
 
-import { MemberBadge } from "./member-badge";
+const NEW_MEMBER_MONTHS = 3;
 
-type MappedNetworks = {
-  id: string;
-  link: string;
-  social_media: PopulatedSocialMedia;
+// Computed after mount so the server-rendered HTML and the first client
+// render always agree, whatever day the page was cached on.
+const useIsNewMember = (entryDate: string | null) => {
+  const [isNew, setIsNew] = useState(false);
+
+  useEffect(() => {
+    if (!entryDate) return;
+
+    const entry = new Date(entryDate);
+    const now = new Date();
+    const months =
+      (now.getFullYear() - entry.getFullYear()) * 12 +
+      (now.getMonth() - entry.getMonth());
+
+    setIsNew(months < NEW_MEMBER_MONTHS);
+  }, [entryDate]);
+
+  return isNew;
+};
+
+const getPositionLabel = (cargo: PopulatedMember["cargo"]) => {
+  if (!cargo) return "Miembro";
+  if (typeof cargo === "string") return cargo;
+  return cargo.nombre;
+};
+
+const plural = (count: number, word: string) =>
+  `${count} ${word}${count === 1 ? "" : "s"}`;
+
+const getMetaLabel = (member: PopulatedMember) => {
+  const parts: string[] = [];
+
+  if (member.fecha_entrada) {
+    parts.push(
+      `Desde ${formatLab(new Date(member.fecha_entrada), "LLL yyyy", { locale: es })}`,
+    );
+  }
+
+  if (member.proyectos.totalDocs > 0) {
+    parts.push(plural(member.proyectos.totalDocs, "proyecto"));
+  } else if (member.eventos.totalDocs > 0) {
+    parts.push(plural(member.eventos.totalDocs, "evento"));
+  }
+
+  return parts.join(" · ");
+};
+
+// The member's photo, or their initials when the file is missing.
+const MemberPhoto: FC<{ member: PopulatedMember }> = ({ member }) => {
+  const { failed, onError, ref } = useImageFailed();
+  const url =
+    member.foto.sizes?.medium?.url ??
+    member.foto.sizes?.small?.url ??
+    member.foto.url;
+
+  return failed ? (
+    <span
+      aria-hidden
+      className="flex size-full items-center justify-center text-4xl font-bold text-primary-light/60 md:text-5xl"
+    >
+      {initials(member.short_name)}
+    </span>
+  ) : (
+    <Image
+      ref={ref}
+      src={`${CMS_URL}${url}`}
+      alt={member.foto.alt}
+      fill
+      unoptimized
+      onError={onError}
+      className="object-cover object-[50%_30%] transition-transform duration-300 group-hover:scale-105"
+    />
+  );
 };
 
 interface MemberCardProps {
-  name: string;
-  lastName: string;
-  shortName: string;
-  slug: string;
-  email: string;
-  networks: Array<MappedNetworks>;
-  joinDate: string | null;
-  profilePicture: string;
-  profilePictureAlt: string;
-  position: Array<Position>;
-  projectCount: number;
   member: PopulatedMember;
 }
 
-export const MemberCard: FC<MemberCardProps> = ({ member, ...props }) => {
-  const colors = [
-    "#7145D6",
-    "#FF9E45",
-    "#00C792",
-    "#33C3EF",
-    "#BD4143",
-    "#9E33B9",
-    "#FAFF00",
-    "#3359EF",
-    "#754DD0",
-    "#F0A1E8",
-    "#45D7FF",
-  ];
-  const getRandomColors = () => {
-    const shuffled = [...colors].sort(() => 0.5 - Math.random());
-    return { color1: shuffled[0], color2: shuffled[1] };
-  };
-
-  const { color1, color2 } = getRandomColors();
+export const MemberCard: FC<MemberCardProps> = ({ member }) => {
+  const isNew = useIsNewMember(member.fecha_entrada);
+  const position = getPositionLabel(member.cargo);
+  const meta = getMetaLabel(member);
+  const gradient = accentGradient(member.id);
 
   return (
-    <div className="flex w-full flex-col max-md:items-center max-md:justify-center lg:h-full">
-      <div className="group relative h-full bg-[#16131F] max-md:flex max-md:size-[185px] max-md:items-center max-md:justify-center max-md:rounded-full max-sm:size-[150px] md:w-[280px] md:p-2">
-        <div
-          className="absolute inset-[-2px] z-[-1] bg-gradient-to-br opacity-80 max-md:rounded-full"
-          style={{
-            background: `linear-gradient(235deg, ${color1}, #16131F, ${color2}`,
-          }}
-        ></div>
-        <div
-          className="absolute inset-[-3px] z-[-2] bg-gradient-to-br blur-[50px] transition-opacity group-hover:opacity-50 lg:opacity-50 lg:group-hover:opacity-100"
-          style={{
-            background: `linear-gradient(235deg, ${color1}, #16131F, ${color2}`,
-          }}
-        ></div>
-        <div className="relative h-52 overflow-hidden rounded max-md:flex max-md:w-full max-md:items-center max-md:justify-center max-md:rounded-full max-sm:h-[135px] max-sm:w-[135px] md:h-64 md:w-full">
-          <picture>
-            {member.foto.sizes?.large?.url ? (
-              <source
-                srcSet={`${CMS_URL}${member.foto.sizes?.large?.url}`}
-                media="(min-width: 1800px)"
-                type="image/webp"
-              />
-            ) : null}
-            {member.foto.sizes?.medium?.url ? (
-              <source
-                srcSet={`${CMS_URL}${member.foto.sizes?.medium?.url}`}
-                media="(min-width: 1000px)"
-                type="image/webp"
-              />
-            ) : null}
-            {member.foto.sizes?.small?.url ? (
-              <source
-                srcSet={`${CMS_URL}${member.foto.sizes?.small?.url}`}
-                media="(min-width: 600px)"
-                type="image/webp"
-              />
-            ) : null}
-            {member.foto.sizes?.small?.url ? (
-              <source
-                srcSet={`${CMS_URL}${member.foto.sizes?.small?.url}`}
-                media="(max-width: 599px)"
-                type="image/webp"
-              />
-            ) : null}
-            <Image
-              src={`${CMS_URL}${member.foto.url}`}
-              alt={member.foto.alt}
-              className="object-cover object-[50%_30%]"
-              unoptimized
-              fill
-            />
-          </picture>
-        </div>
-
-        <div className="flex flex-col items-center justify-center gap-3 py-2 max-md:hidden">
-          <div className="flex w-full flex-col items-center justify-center gap-2 lg:gap-1">
-            <div className="flex w-full items-center justify-center">
-              <h3 className="whitespace-nowrap text-center text-xl font-bold text-white">
-                {member.short_name}
-              </h3>
-            </div>
-
-            <div className="flex w-full items-center justify-center">
-              <span className="text-center text-sm font-normal text-white">
-                <MemberBadge
-                  entryDate={member.fecha_entrada}
-                  position={props.position}
-                />
-              </span>
-            </div>
-
-            <div className="flex w-full items-center justify-center gap-6">
-              {member.redes.map((net) => {
-                const logoMonoUrl = net.red.logo_monocromatico?.url;
-                return (
-                  <Link
-                    key={net.id}
-                    href={net.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="transition-opacity hover:opacity-75"
-                  >
-                    <Image
-                      key={net.id}
-                      src={`${CMS_URL}${logoMonoUrl}`}
-                      alt={net.red.nombre}
-                      className="size-5"
-                      width={32}
-                      height={32}
-                    />
-                  </Link>
-                );
-              })}
-              {member.redes.length === 0 && <div className="h-5" />}
-            </div>
-          </div>
-
-          <hr className="w-full border border-[#2D1B55]" />
-
-          <div className="flex items-center">
-            {member.fecha_entrada ? (
-              <span className="text-sm font-light text-white/80">
-                {`Miembro desde ${format(new Date(member.fecha_entrada), "LLL yyyy", { locale: es })}`}
-              </span>
-            ) : null}
-          </div>
-
-          {member.proyectos.totalDocs > 0 ? (
-            <div className="flex items-center gap-4 text-white">
-              <Terminal size={24} />
-              <span className="text-lg font-bold">{`${member.proyectos.totalDocs} proyecto${member.proyectos.totalDocs !== 1 ? "s" : ""}`}</span>
-            </div>
-          ) : member.eventos.totalDocs > 0 ? (
-            <div className="flex items-center gap-4 text-white">
-              <CalendarCheck2 size={24} />
-              <span className="text-lg font-bold">{`${member.eventos.totalDocs} evento${member.eventos.totalDocs !== 1 ? "s" : ""}`}</span>
-            </div>
-          ) : (
-            <div className="h-6" />
-          )}
-
-          <div className="flex justify-center">
-            <Button
-              asChild
-              className="rounded-xl text-white transition-colors hover:bg-[#491288]"
-            >
-              <Link href={`/miembros/${member.slug}`}>Ver Portafolio</Link>
-            </Button>
-          </div>
-        </div>
-      </div>
-      <div className="hidden max-md:flex max-md:flex-col max-md:items-center max-md:justify-center max-md:space-y-3 max-md:p-5">
-        <div className="flex w-full flex-col items-center justify-center space-y-2">
-          <div className="flex w-full items-center justify-center">
-            <h3 className="line-clamp-2 text-center text-xl font-bold text-white">
-              {member.short_name}
-            </h3>
-          </div>
-          <div className="flex w-full items-center justify-center">
-            <span className="text-center text-sm font-normal text-white">
-              <MemberBadge
-                entryDate={member.fecha_entrada}
-                position={props.position}
-              />
+    <Link
+      href={`/miembros/${member.slug}`}
+      className="group relative isolate block h-full rounded-xl p-0.5 transition duration-200 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-light focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    >
+      {/* Soft colored glow behind the card */}
+      <span
+        aria-hidden
+        className="absolute inset-0 -z-20 rounded-xl opacity-50 blur-2xl transition-opacity duration-300 group-hover:opacity-90"
+        style={{ background: gradient }}
+      />
+      {/* 2px gradient border */}
+      <span
+        aria-hidden
+        className="absolute inset-0 -z-10 rounded-xl"
+        style={{ background: gradient }}
+      />
+      <div className="flex h-full flex-col overflow-hidden rounded-[10px] bg-surface">
+        <div className="relative aspect-[4/5] w-full overflow-hidden bg-white/5">
+          <MemberPhoto member={member} />
+          {isNew ? (
+            <span className="absolute left-2 top-2 rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-white">
+              Nuevo
             </span>
-          </div>
-          <div className="flex h-5 w-full items-center justify-center gap-2">
-            {member.redes.map((net) => {
-              const logoMonoUrl = net.red.logo_monocromatico?.url;
-              return (
-                <Link
-                  key={net.id}
-                  href={net.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="transition-opacity hover:opacity-75"
-                >
-                  <Image
-                    key={net.id}
-                    src={`${CMS_URL}${logoMonoUrl}`}
-                    alt={net.red.nombre}
-                    className="size-5"
-                    width={32}
-                    height={32}
-                  />
-                </Link>
-              );
-            })}
-          </div>
+          ) : null}
         </div>
-        <div className="flex justify-center">
-          <Button
-            asChild
-            className="rounded-xl text-white transition-colors hover:bg-[#491288]"
+
+        <div className="flex flex-1 flex-col gap-0.5 p-3 md:p-4">
+          {/* Smaller on the narrowest phones, where a name like "Christopher"
+              is wider than the card. */}
+          <h3
+            title={member.short_name}
+            className="line-clamp-2 break-words text-sm font-bold leading-tight text-white min-[360px]:text-base md:text-lg"
           >
-            <Link href={`/miembros/${member.slug}`}>Ver Portafolio</Link>
-          </Button>
+            {member.short_name}
+          </h3>
+          <p
+            title={position}
+            className="line-clamp-2 break-words text-xs text-white/60 min-[360px]:text-sm"
+          >
+            {position}
+          </p>
+          {meta ? (
+            <p className="mt-auto pt-2 text-xs text-white/45">{meta}</p>
+          ) : null}
         </div>
       </div>
-    </div>
+    </Link>
   );
 };

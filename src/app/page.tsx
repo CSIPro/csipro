@@ -1,74 +1,165 @@
+import { ArrowRight, CalendarDays, CloudOff, FolderOpen } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense } from "react";
 
-import { EventsCarousel } from "@/components/events-section/events-carousel";
+import {
+  AmbientGlows,
+  type Glow as AmbientGlow,
+} from "@/components/decorations/ambient-glows";
+import { EmptyState } from "@/components/empty-state/empty-state";
+import { EventsGrid } from "@/components/events-section/events-grid";
 import { Glow, GlowContainer } from "@/components/glow/glow";
-import { HeroCard } from "@/components/hero-carousel/hero-card";
-import { HeroCarousel } from "@/components/hero-carousel/hero-carousel";
+import { HeroDeck, HeroSlide } from "@/components/hero-carousel/hero-deck";
+import { HomeAbout } from "@/components/home/home-about";
 import { Navbar } from "@/components/navbar/navbar";
-import { ProjectsCarousel } from "@/components/projects-section/projects-carousel";
+import { ProjectListCard } from "@/components/project-card/project-list-card";
 import { Section } from "@/components/section/section";
 import { SectionTitle } from "@/components/section-title/section-title";
-import {
-  SummaryChips,
-  SummaryChipsSkeleton,
-} from "@/components/summary-chips/summary-chips";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { fetchPopulatedEvents } from "@/services/events";
-import { fetchPopulatedProjects } from "@/services/projects";
+import { fetchFilteredEvents } from "@/services/events";
+import { fetchFilteredProjects } from "@/services/projects";
 
-export default async function Home({
-  searchParams,
-}: {
-  searchParams?: {
-    page?: string;
-  };
-}) {
-  const [populatedEvents, populatedProjects] = await Promise.all([
-    fetchPopulatedEvents(6, Number(searchParams?.page) || 1),
-    fetchPopulatedProjects(6, Number(searchParams?.page) || 1),
+// Soft light behind the "Nosotros" section: purple behind the photo,
+// magenta on the right, below the section title.
+// Each home section gets its own light, shifted so they don't repeat as you
+// scroll: warm on the left for Eventos, cool on the right for Proyectos.
+const EVENTS_GLOWS: Array<AmbientGlow> = [
+  { color: "orange", x: 10, y: 55, size: 30, opacity: 0.35 },
+  { color: "magenta", x: 14, y: 72, size: 26, opacity: 0.5 },
+  { color: "purple", x: 90, y: 40, size: 34, opacity: 0.45 },
+];
+
+const PROJECTS_GLOWS: Array<AmbientGlow> = [
+  { color: "violet", x: 8, y: 35, size: 32, opacity: 0.45 },
+  { color: "purple", x: 90, y: 55, size: 40, opacity: 0.55 },
+  { color: "cyan", x: 86, y: 75, size: 22, opacity: 0.25 },
+];
+
+const ABOUT_GLOWS: Array<AmbientGlow> = [
+  { color: "purple", x: 22, y: 50, size: 40, opacity: 0.5 },
+  { color: "magenta", x: 88, y: 62, size: 30, opacity: 0.45 },
+];
+
+// A button under a section's cards that leads to the full list, in the
+// outlined style of the site's secondary buttons.
+const SeeAllLink = ({ href, label }: { href: string; label: string }) => (
+  <Link
+    href={href}
+    className="group mx-auto mt-2 flex w-fit items-center gap-2 rounded-xl border border-primary-light/50 bg-primary/10 px-5 py-2.5 text-sm font-medium text-primary-light transition-colors hover:border-primary-light hover:bg-primary/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
+  >
+    {label}
+    <ArrowRight
+      size={16}
+      aria-hidden
+      className="transition-transform group-hover:translate-x-1"
+    />
+  </Link>
+);
+
+export default async function Home() {
+  // The three most recent of each, sorted like on their own pages.
+  const [latestEvents, latestProjects] = await Promise.all([
+    fetchFilteredEvents({ page: 1, perPage: 3 }),
+    fetchFilteredProjects({ page: 1, perPage: 3 }),
   ]);
 
-  const simpleImages = [
+  // Photos for the hero deck, in the order they're shown. Each has a short
+  // label for the chip, a one-line caption, and where to anchor the crop
+  // (object-position), so faces stay in frame.
+  const heroPhotos = [
     {
-      id: 1,
-      url: "/landing-hero/csipro-reboot-2023-og.jpg",
+      id: "reboot-2023",
+      label: "CSI PRO Reboot 2023",
+      caption: "Paula Romero en el lanzamiento del Reboot.",
+      path: null,
+      fileName: "/landing-hero/csipro-reboot-2023-og.jpg",
       alt: "Paula Romero en el CSI PRO REBOOT 2023.",
+      className: "",
     },
-  ];
-
-  const srcSetImages = [
     {
-      id: 2,
-      fileName: "og-team",
+      id: "og-team",
+      label: "CSI PRO Website 2024",
+      caption: "El equipo original del sitio de CSI PRO.",
       path: "/creative-team/og-team",
+      fileName: "og-team",
       alt: "Equipo original de CSI PRO Website (2024).",
       className: "",
     },
     {
-      id: 3,
-      fileName: "braintive-2024-1",
+      id: "braintive",
+      label: "BrainTive 2024",
+      caption: "El equipo de CSI PRO BrainTive.",
       path: "/landing-hero/braintive",
+      fileName: "braintive-2024-1",
       alt: "Equipo de CSI PRO BrainTive en 2024.",
-      className: "-translate-y-6 lg:-translate-y-12",
+      className: "object-[50%_30%]",
     },
     {
-      id: 4,
-      fileName: "miembros-csipro-gen-2020-2025",
+      id: "gen-2020-2025",
+      label: "Generación 2020–2025",
+      caption: "Miembros de CSI PRO de esta generación.",
       path: "/landing-hero/gen-2020-2025",
+      fileName: "miembros-csipro-gen-2020-2025",
       alt: "Miembros de CSI PRO de la generación 2020-2025.",
-      className: "-translate-y-8 lg:-translate-y-28",
+      className: "object-[50%_30%]",
     },
     {
-      id: 5,
-      fileName: "miembros-csipro-gen-2017-2024",
+      id: "gen-2017-2024",
+      label: "Generación 2017–2024",
+      caption: "Miembros de CSI PRO de esta generación.",
       path: "/landing-hero/gen-2017-2024",
+      fileName: "miembros-csipro-gen-2017-2024",
       alt: "Miembros de CSI PRO de la generación 2017-2024.",
-      className: "scale-110",
+      className: "object-center",
     },
   ];
+
+  const heroSlides: Array<HeroSlide> = heroPhotos.map((photo, index) => ({
+    id: photo.id,
+    label: photo.label,
+    caption: photo.caption,
+    // Only the first photo is needed right away; the rest load after.
+    media: photo.path ? (
+      <picture>
+        <source
+          srcSet={`${photo.path}/${photo.fileName}-hero.webp`}
+          media="(min-width: 2000px)"
+          type="image/webp"
+        />
+        <source
+          srcSet={`${photo.path}/${photo.fileName}-large.webp`}
+          media="(min-width: 1800px)"
+          type="image/webp"
+        />
+        <source
+          srcSet={`${photo.path}/${photo.fileName}-medium.webp`}
+          media="(min-width: 1000px)"
+          type="image/webp"
+        />
+        <source
+          srcSet={`${photo.path}/${photo.fileName}-small.webp`}
+          media="(max-width: 999px)"
+          type="image/webp"
+        />
+        <Image
+          src={`${photo.path}/${photo.fileName}.webp`}
+          width={1200}
+          height={675}
+          alt={photo.alt}
+          className={photo.className}
+          priority={index === 0}
+        />
+      </picture>
+    ) : (
+      <Image
+        src={photo.fileName}
+        width={1200}
+        height={675}
+        alt={photo.alt}
+        className={photo.className}
+        priority={index === 0}
+      />
+    ),
+  }));
 
   return (
     <>
@@ -113,188 +204,83 @@ export default async function Home({
           </Button> */}
           <div className="sm:py-1"></div>
 
-          <HeroCarousel images={[...simpleImages, ...srcSetImages]}>
-            {simpleImages.map((img) => (
-              <HeroCard key={`heroCard ${img.id}`} imageId={img.id}>
-                <Image
-                  src={img.url}
-                  width={1200}
-                  height={400}
-                  alt={img.alt}
-                  className="object-cover"
-                  loading="eager"
-                />
-              </HeroCard>
-            ))}
-            {srcSetImages.map((img) => (
-              <HeroCard key={`heroCard ${img.id}`} imageId={img.id}>
-                <picture>
-                  <source
-                    srcSet={`${img.path}/${img.fileName}-hero.webp`}
-                    media="(min-width: 2000px)"
-                    type="image/webp"
-                  />
-                  <source
-                    srcSet={`${img.path}/${img.fileName}-large.webp`}
-                    media="(min-width: 1800px)"
-                    type="image/webp"
-                  />
-                  <source
-                    srcSet={`${img.path}/${img.fileName}-medium.webp`}
-                    media="(min-width: 1000px)"
-                    type="image/webp"
-                  />
-                  <source
-                    srcSet={`${img.path}/${img.fileName}-small.webp`}
-                    media="(max-width: 999px)"
-                    type="image/webp"
-                  />
-                  <Image
-                    src={`${img.path}/${img.fileName}.webp`}
-                    width={1200}
-                    height={400}
-                    alt={img.alt}
-                    className={cn("object-cover", img.className)}
-                    loading="eager"
-                  />
-                </picture>
-              </HeroCard>
-            ))}
-          </HeroCarousel>
+          {/* Narrower on laptops, so the title and the photos fit on one screen. */}
+          <HeroDeck
+            slides={heroSlides}
+            className="w-11/12 max-w-3xl sm:w-9/12 lg:w-7/12"
+          />
           <div className="py-7 sm:py-12"></div>
         </Section>
 
-        <Section>
+        <Section
+          className="isolate"
+          innerClassName="gap-12 pb-12 pt-8 lg:gap-16 lg:pb-16"
+        >
+          <AmbientGlows glows={ABOUT_GLOWS} />
           <SectionTitle>NOSOTROS</SectionTitle>
-          <GlowContainer>
-            <Glow
-              className="left-[20%] size-[72vw] bg-[radial-gradient(circle,rgba(95,54,190,0.62)_0%,rgba(95,54,190,0)_90%)] [clip-path:ellipse(50%_50%_at_50%_50%)] md:top-[35%] md:size-[64vw] lg:top-[40%] lg:size-[48vw] xl:left-[8%] xl:top-[50%] xl:size-[36vw] 2xl:left-[10%]"
-              size="small"
-            />
-          </GlowContainer>
-          <div className="flex w-full flex-col items-center gap-5 px-2 pb-4 md:flex-row md:gap-6 md:pb-12 lg:gap-16">
-            <div className="relative aspect-[3/4] h-fit w-full md:aspect-[1/1]">
-              <picture>
-                <source
-                  srcSet="/nosotros/everyone/everyone-hero.webp"
-                  media="(min-width: 1800px)"
-                  type="image/webp"
-                />
-                <source
-                  srcSet="/nosotros/everyone/everyone-large.webp"
-                  media="(min-width: 1400px)"
-                  type="image/webp"
-                />
-                <source
-                  srcSet="/nosotros/everyone/everyone-medium.webp"
-                  media="(min-width: 1000px)"
-                  type="image/webp"
-                />
-                <source
-                  srcSet="/nosotros/everyone/everyone-small.webp"
-                  media="(min-width: 600px)"
-                  type="image/webp"
-                />
-                <source
-                  srcSet="/nosotros/everyone/everyone-small.webp"
-                  media="(max-width: 599px)"
-                  type="image/webp"
-                />
-                <Image
-                  src="/nosotros/everyone/everyone.webp"
-                  fill
-                  alt="Miembros de CSI PRO al 2024."
-                  className="rounded-3xl md:rounded-2xl md:object-cover md:object-[50%_15%]"
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  loading="lazy"
-                />
-              </picture>
-            </div>
-            <div className="flex w-full flex-col items-center gap-5 md:items-start">
-              <Suspense fallback={<SummaryChipsSkeleton />}>
-                <SummaryChips />
-              </Suspense>
-              <h3 className="text-center font-poppins text-3xl">
-                ¿Quiénes somos?
-              </h3>
-              <p className="text-pretty text-base">
-                Somos estudiantes de la{" "}
-                <span className="text-primary-light">
-                  Universidad de Sonora
-                </span>{" "}
-                en búsqueda de innovar. Nos dedicamos al desarrollo de proyectos
-                de software con el propósito de{" "}
-                <span className="text-primary-light">
-                  aprender y beneficiar
-                </span>{" "}
-                tanto a los integrantes del laboratorio, como a la comunidad
-                universitaria.
-              </p>
-              <p className="text-pretty text-base">
-                Nuestro objetivo es fomentar un espacio donde los estudiantes
-                pueden{" "}
-                <span className="text-primary-light">
-                  obtener experiencia práctica
-                </span>{" "}
-                más allá de lo que se ofrece en las aulas, promoviendo la{" "}
-                <span className="text-primary-light">
-                  colaboración, la creatividad, y el crecimiento
-                </span>{" "}
-                tanto personal como profesional.
-              </p>
-              <p className="text-pretty text-base">
-                Desde 2014, hemos sido testigos del impacto positivo que{" "}
-                <strong className="text-primary-light">CSI PRO</strong> ha
-                tenido en sus integrantes y en la comunidad universitaria, dando
-                renombre a todos aquellos que han formado parte de este espacio
-                e{" "}
-                <span className="text-primary-light">
-                  impulsando el interés
-                </span>{" "}
-                de los estudiantes en la tecnología.
-              </p>
-
-              <Button className="text-base" asChild>
-                <Link href="/nosotros" prefetch>
-                  Más de nosotros
-                </Link>
-              </Button>
-            </div>
-          </div>
+          <HomeAbout />
         </Section>
 
         {/* <EventsSection limit={limit} currentPage={currentPage} pageLimit={2} /> */}
-        <Section>
-          <div className="flex w-full items-center justify-between pr-4">
-            <SectionTitle>Eventos</SectionTitle>
-            <Button className="hidden uppercase sm:inline-flex" asChild>
-              <Link href="/eventos" prefetch>
-                Ver todos
-              </Link>
-            </Button>
+        <Section
+          className="isolate"
+          innerClassName="gap-12 pb-12 pt-8 lg:gap-16 lg:pb-16"
+        >
+          <AmbientGlows glows={EVENTS_GLOWS} />
+          <SectionTitle>EVENTOS</SectionTitle>
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 sm:px-10 lg:px-12">
+            {latestEvents.docs.length > 0 ? (
+              <>
+                <EventsGrid events={latestEvents.docs} />
+                <SeeAllLink href="/eventos" label="Ver todos los eventos" />
+              </>
+            ) : latestEvents.failed ? (
+              <EmptyState
+                icon={CloudOff}
+                title="No pudimos cargar los eventos"
+                description="Vuelve a intentarlo en un momento."
+              />
+            ) : (
+              <EmptyState
+                icon={CalendarDays}
+                title="Aún no hay eventos publicados"
+                description="Síguenos en redes para enterarte del siguiente."
+              />
+            )}
           </div>
-          <EventsCarousel initialData={populatedEvents} />
-          <Button className="uppercase sm:hidden" asChild>
-            <Link href="/eventos" prefetch>
-              Ver todos
-            </Link>
-          </Button>
         </Section>
-        <Section innerClassName="pb-16">
-          <div className="flex w-full items-center justify-between pr-4">
-            <SectionTitle>Nuestros proyectos</SectionTitle>
-            <Button asChild className="hidden uppercase sm:inline-flex">
-              <Link href="/proyectos" prefetch>
-                Ver todos
-              </Link>
-            </Button>
+        <Section
+          className="isolate"
+          innerClassName="gap-12 pb-16 pt-8 lg:gap-16"
+        >
+          <AmbientGlows glows={PROJECTS_GLOWS} />
+          <SectionTitle>NUESTROS PROYECTOS</SectionTitle>
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 sm:px-10 lg:px-12">
+            {latestProjects.docs.length > 0 ? (
+              <>
+                <ul className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+                  {latestProjects.docs.map((project) => (
+                    <li key={project.id}>
+                      <ProjectListCard project={project} />
+                    </li>
+                  ))}
+                </ul>
+                <SeeAllLink href="/proyectos" label="Ver todos los proyectos" />
+              </>
+            ) : latestProjects.failed ? (
+              <EmptyState
+                icon={CloudOff}
+                title="No pudimos cargar los proyectos"
+                description="Vuelve a intentarlo en un momento."
+              />
+            ) : (
+              <EmptyState
+                icon={FolderOpen}
+                title="Aún no hay proyectos publicados"
+                description="Muy pronto compartiremos en qué estamos trabajando."
+              />
+            )}
           </div>
-          <ProjectsCarousel initialData={populatedProjects} />
-          <Button asChild className="uppercase sm:hidden">
-            <Link href="/proyectos" prefetch>
-              Ver todos
-            </Link>
-          </Button>
         </Section>
       </main>
     </>
