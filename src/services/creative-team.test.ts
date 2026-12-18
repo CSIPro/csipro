@@ -136,6 +136,40 @@ describe("fetchCreativeTeam", () => {
     expect(team.members[0].photoUrl).toMatch(/foto-2-medium\.webp$/);
   });
 
+  it("shows each member once and tidies their name", async () => {
+    const ana = {
+      id: 7,
+      nombres: " Ana  María",
+      apellidos: "López ",
+      slug: "ana-lopez",
+      foto: null,
+    };
+    respond(200, {
+      fotos: [
+        { id: "a", imagen: media(1, "Equipo") },
+        { id: "b", imagen: media(1, "Equipo") },
+      ],
+      integrantes: [
+        { miembro: ana, puesto: "Miembro 2023–2024" },
+        { miembro: ana, puesto: "Presidencia 2024–2025" },
+      ],
+    });
+
+    const team = await fetchCreativeTeam();
+
+    // The same image twice gets two photos with different names.
+    expect(team.photos.map((photo) => photo.name)).toEqual([
+      "foto-a",
+      "foto-b",
+    ]);
+    expect(team.members).toHaveLength(1);
+    expect(team.members[0]).toMatchObject({
+      name: "Ana María López",
+      initials: "AL",
+      period: "Miembro 2023–2024",
+    });
+  });
+
   it("skips only the entries it can't read", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const svg = { ...media(3, "Logo"), width: null, height: null };

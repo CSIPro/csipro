@@ -13,8 +13,9 @@ export const ProjectPageButton = () => {
     return <Button disabled>Cargando...</Button>;
   }
 
+  // Nothing to link to (the project was renamed, or the CMS is down).
   if (!projectQuery.data || projectQuery.isError) {
-    return <Button disabled>No disponible</Button>;
+    return null;
   }
 
   return (

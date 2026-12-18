@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hasText, initials } from "./text";
+import { hasText, initials, initialsFromParts, tidyName } from "./text";
 
 describe("hasText", () => {
   it("accepts real text", () => {
@@ -33,5 +33,27 @@ describe("initials", () => {
 
   it("is empty for an empty name", () => {
     expect(initials("   ")).toBe("");
+  });
+});
+
+describe("initialsFromParts", () => {
+  it("takes the first given name and the first surname", () => {
+    expect(initialsFromParts("Luis Ernesto", "Hernández López")).toBe("LH");
+    expect(initialsFromParts("María José", "de la Cruz y Fernández")).toBe(
+      "MD",
+    );
+  });
+
+  it("ignores stray spaces", () => {
+    expect(initialsFromParts(" Ángel", "Valenzuela ")).toBe("ÁV");
+    expect(initialsFromParts("Jo", "  ")).toBe("J");
+  });
+});
+
+describe("tidyName", () => {
+  it("joins the parts with single spaces", () => {
+    expect(tidyName(" Ángel", "Valenzuela  Echeverría ")).toBe(
+      "Ángel Valenzuela Echeverría",
+    );
   });
 });

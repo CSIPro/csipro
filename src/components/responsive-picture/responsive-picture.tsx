@@ -20,6 +20,8 @@ interface Props {
   height: number;
   className?: string;
   priority?: boolean;
+  /** Called when the image can't be loaded, e.g. its file was deleted. */
+  onError?: () => void;
 }
 
 // Serves the right pre-generated WebP size for the viewport instead of
@@ -33,6 +35,7 @@ export const ResponsivePicture: FC<Props> = ({
   height,
   className,
   priority = false,
+  onError,
 }) => {
   if (src || !path) {
     return (
@@ -44,6 +47,7 @@ export const ResponsivePicture: FC<Props> = ({
         unoptimized
         className={cn("size-full object-cover", className)}
         loading={priority ? "eager" : "lazy"}
+        onError={onError}
       />
     );
   }
@@ -70,6 +74,7 @@ export const ResponsivePicture: FC<Props> = ({
         height={height}
         className={cn("size-full object-cover", className)}
         loading={priority ? "eager" : "lazy"}
+        onError={onError}
       />
     </picture>
   );

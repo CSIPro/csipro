@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useEffect, useRef } from "react";
+import { FC, useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -42,18 +42,43 @@ const poseAt = (offset: number, visibleSide: number) => {
   };
 };
 
+// Cards that fit on the arc at once on wide screens: the center and two on
+// each side. With fewer photos, a card wrapping around from one end to the
+// other would jump across in plain sight.
+const FULL_ARC = 5;
+
+// The photos to put on the arc: those that load, repeated until they fill
+// it. Repeats are hidden from screen readers.
+const arcSlides = (photos: Array<ArcPhoto>) => {
+  const copies = photos.length > 1 ? Math.ceil(FULL_ARC / photos.length) : 1;
+  return Array.from({ length: photos.length * copies }, (_, index) => {
+    const copy = Math.floor(index / photos.length);
+    return {
+      photo: photos[index % photos.length],
+      key: `${photos[index % photos.length].name}-${copy}`,
+      repeat: copy > 0,
+    };
+  });
+};
+
 // A photo fan that slowly and continuously turns, like a wheel. It eases to a
 // stop while hovered and stays still for visitors who ask their system to
-// reduce motion.
+// reduce motion. A single photo stays still in the center.
 export const ArcCarousel: FC<Props> = ({
   photos,
   initialIndex = 0,
   secondsPerPhoto = 4,
   className,
 }) => {
-  const count = photos.length;
+  // Photos whose files can't be loaded are taken off the arc.
+  const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
+  const loaded = photos.filter((photo) => !failed.has(photo.name));
+  const slides = arcSlides(loaded);
+  const count = slides.length;
+  const start = Math.min(initialIndex, Math.max(0, loaded.length - 1));
+
   const cards = useRef<Array<HTMLDivElement | null>>([]);
-  const position = useRef(initialIndex);
+  const position = useRef(start);
   const speed = useRef(1); // 1 = full speed, 0 = stopped
   const hovered = useRef(false);
 
@@ -66,7 +91,7 @@ export const ArcCarousel: FC<Props> = ({
     const paint = () => {
       const visibleSide = phone.matches ? 1 : 2;
 
-      cards.current.forEach((card, index) => {
+      cards.current.slice(0, count).forEach((card, index) => {
         if (!card) return;
         // Signed distance from the center, wrapped to [-count/2, count/2).
         let offset = (index - position.current) % count;
@@ -81,7 +106,7 @@ export const ArcCarousel: FC<Props> = ({
     };
 
     paint();
-    if (reduceMotion) return;
+    if (reduceMotion || count < 2) return;
 
     let frame = 0;
     let last = performance.now();
@@ -105,6 +130,8 @@ export const ArcCarousel: FC<Props> = ({
     return () => cancelAnimationFrame(frame);
   }, [count, secondsPerPhoto]);
 
+  if (count === 0) return null;
+
   return (
     <div
       role="region"
@@ -117,16 +144,17 @@ export const ArcCarousel: FC<Props> = ({
         className,
       )}
     >
-      {photos.map((photo, index) => {
+      {slides.map(({ photo, key, repeat }, index) => {
         // Starting pose, so the fan is already laid out before JS loads.
-        let offset = (index - initialIndex) % count;
+        let offset = (index - start) % count;
         if (offset < -count / 2) offset += count;
         if (offset >= count / 2) offset -= count;
         const pose = poseAt(offset, 2);
 
         return (
           <div
-            key={photo.name}
+            key={key}
+            aria-hidden={repeat || undefined}
             ref={(element) => {
               cards.current[index] = element;
             }}
@@ -139,8 +167,12 @@ export const ArcCarousel: FC<Props> = ({
           >
             <ResponsivePicture
               {...photo}
+              alt={repeat ? "" : photo.alt}
               priority
               className="pointer-events-none"
+              onError={() =>
+                setFailed((names) => new Set(names).add(photo.name))
+              }
             />
           </div>
         );

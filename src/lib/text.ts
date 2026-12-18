@@ -44,3 +44,17 @@ export const initials = (name: string) => {
   const last = words.length > 1 ? firstLetter(words[words.length - 1]) : "";
   return `${first}${last}`.toLocaleUpperCase("es");
 };
+
+// Initials from given names and surnames kept apart, the Spanish way: the
+// first given name and the first surname. "Luis Ernesto" + "Hernández
+// López" → "LH".
+export const initialsFromParts = (givenNames: string, surnames: string) =>
+  [givenNames, surnames]
+    .map((part) => firstLetter(part.trim().split(/\s+/)[0] ?? ""))
+    .join("")
+    .toLocaleUpperCase("es");
+
+// A name as typed into a form, tidied: no spaces at the ends, one between
+// words.
+export const tidyName = (...parts: Array<string>) =>
+  parts.join(" ").trim().replace(/\s+/g, " ");

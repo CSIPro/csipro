@@ -709,7 +709,8 @@ const worst = {
       },
       // A member deleted from the CMS: the row stays, its member is null.
       { miembro: null, puesto: "Miembro 2023", especialidades: ["Front End"] },
-      // The same person added twice, once per term.
+      // The same person added twice, once per term: the CMS now refuses it,
+      // and the site shows only the first.
       {
         miembro: aleksandra,
         puesto: "Miembro 2023–2024",

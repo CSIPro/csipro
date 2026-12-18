@@ -97,10 +97,12 @@ export default async function Page() {
           <AmbientGlows glows={TEAM_GLOWS} />
           <SectionTitle> EQUIPO CREATIVO </SectionTitle>
           <ul className="mx-auto flex w-full max-w-6xl flex-wrap justify-center gap-4 px-6 pb-12 sm:px-10 lg:gap-6 lg:px-12">
+            {/* One card per row below 360px: two would leave names under
+                90px wide, too narrow for a word like "Christopher". */}
             {members.map((member) => (
               <li
                 key={member.key}
-                className="w-[calc(50%-0.5rem)] sm:w-[calc(33.333%-0.667rem)] lg:w-[calc(25%-1.125rem)]"
+                className="w-full min-[360px]:w-[calc(50%-0.5rem)] sm:w-[calc(33.333%-0.667rem)] lg:w-[calc(25%-1.125rem)]"
               >
                 <CreativeTeamCard member={member} />
               </li>

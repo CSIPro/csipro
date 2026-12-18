@@ -3,11 +3,12 @@
 import { cva, VariantProps } from "class-variance-authority";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { FC, ReactNode } from "react";
+import { FC, ReactNode, useState } from "react";
 
 import { Chip, ChipLabel } from "@/components/chip/chip";
 import { ResponsivePicture } from "@/components/responsive-picture/responsive-picture";
 import { useMemberByName } from "@/hooks/use-members";
+import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
 // The studio background behind each cut-out photo.
@@ -29,6 +30,8 @@ const photoBackground = cva("", {
 export interface CreativeTeamMember
   extends VariantProps<typeof photoBackground> {
   name: string;
+  /** Shown when there's no photo. Taken from the name when missing. */
+  initials?: string;
   /** The member's profile, when it's already known (from the CMS). */
   slug?: string;
   /** Name used to look up the profile in the CMS when there's no slug. */
@@ -49,13 +52,18 @@ export interface CreativeTeamMember
   framing?: { zoom?: number; x?: number; y?: number };
 }
 
-// "Ana López García" → "AL".
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word.charAt(0).toUpperCase())
-    .join("");
+// Year ranges ("2023–2025") kept on one line, so a long position doesn't
+// leave "2023–" at the end of one line and "2025" on the next.
+const keepYearsTogether = (text: string) =>
+  text.split(/(\d{4}\s*[–-]\s*\d{4})/).map((part, index) =>
+    index % 2 === 1 ? (
+      <span key={index} className="whitespace-nowrap">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
 
 // The whole card links to the member's profile once it's found in the CMS.
 const CardShell: FC<{ slug?: string; children: ReactNode }> = ({
@@ -86,6 +94,9 @@ export const CreativeTeamCard: FC<{ member: CreativeTeamMember }> = ({
   // Look the profile up by name only for the hand-written list.
   const profile = useMemberByName(member.shortName ?? "", !member.slug);
   const slug = member.slug ?? profile.data?.slug;
+  // A photo whose file is gone shows the initials instead.
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const hasPhoto = Boolean(member.fileName || member.photoUrl) && !photoFailed;
 
   return (
     <CardShell slug={slug}>
@@ -104,7 +115,7 @@ export const CreativeTeamCard: FC<{ member: CreativeTeamMember }> = ({
               transformOrigin: "50% 0%",
             }}
           >
-            {member.fileName || member.photoUrl ? (
+            {hasPhoto ? (
               <ResponsivePicture
                 path={
                   member.fileName
@@ -117,14 +128,15 @@ export const CreativeTeamCard: FC<{ member: CreativeTeamMember }> = ({
                 width={400}
                 height={500}
                 className="object-[50%_0%]"
+                onError={() => setPhotoFailed(true)}
               />
             ) : (
-              // No photo in the CMS: the member's initials instead.
+              // No photo, or it can't be loaded: the member's initials.
               <span
                 aria-hidden
                 className="flex size-full items-center justify-center text-5xl font-bold text-white/80"
               >
-                {initials(member.name)}
+                {member.initials ?? initials(member.name)}
               </span>
             )}
           </div>
@@ -132,15 +144,25 @@ export const CreativeTeamCard: FC<{ member: CreativeTeamMember }> = ({
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-4 md:p-5">
-        <h3 className="line-clamp-2 min-h-[2.5em] text-base font-semibold leading-tight text-white md:text-lg md:leading-tight">
+        {/* The name is how people find someone, so it wraps in full. */}
+        <h3 className="min-h-[2.5em] text-base font-semibold leading-tight text-white [overflow-wrap:anywhere] md:text-lg md:leading-tight">
           {member.name}
         </h3>
-        <Chip background className="w-fit max-sm:rounded-xl max-sm:px-2.5">
-          <ChipLabel className="text-xs md:text-sm">{member.period}</ChipLabel>
+        {/* Rounded by half a line's height: a pill on one line, a rounded
+            box when a long position wraps. */}
+        <Chip
+          background
+          className="w-fit max-w-full rounded-[13px] max-sm:px-2.5 md:rounded-[15px]"
+        >
+          <ChipLabel className="min-w-0 text-xs [overflow-wrap:anywhere] md:text-sm">
+            {keepYearsTogether(member.period)}
+          </ChipLabel>
         </Chip>
-        <p className="text-xs leading-snug text-white/55 md:text-sm">
-          {member.specialties.join(" · ")}
-        </p>
+        {member.specialties.length > 0 ? (
+          <p className="text-xs leading-snug text-white/55 [overflow-wrap:anywhere] md:text-sm">
+            {member.specialties.join(" · ")}
+          </p>
+        ) : null}
         <span
           className={cn(
             "mt-auto flex items-center gap-1.5 pt-2 text-sm",

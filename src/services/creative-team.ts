@@ -6,6 +6,7 @@ import {
 } from "@/constants/creative-team";
 import { devFixture } from "@/dev/fixture-data";
 import { parseEach } from "@/lib/parse-each";
+import { initialsFromParts, tidyName } from "@/lib/text";
 import { API_URL, pickImageUrl } from "@/lib/utils";
 import {
   CMSCreativeTeam,
@@ -51,11 +52,12 @@ export const fetchCreativeTeam = async (): Promise<CreativeTeam> => {
     "foto",
     cms?.fotos,
     CMSCreativeTeamPhoto,
-  ).flatMap(({ imagen }) =>
+  ).flatMap(({ id, imagen }) =>
     imagen
       ? [
           {
-            name: `media-${imagen.id}`,
+            // Unique per row, even when an image is added twice.
+            name: id ? `foto-${id}` : `media-${imagen.id}`,
             src: pickImageUrl(imagen, ["medium", "large"]),
             alt: imagen.alt,
             width: imagen.width,
@@ -65,20 +67,24 @@ export const fetchCreativeTeam = async (): Promise<CreativeTeam> => {
       : [],
   );
 
+  // One card per person: if a member was added twice, the first entry wins.
+  const seen = new Set<number>();
   const members = parseEach(
     "integrante",
     cms?.integrantes,
     CMSCreativeTeamMember,
   ).flatMap((integrante) => {
     const { miembro } = integrante;
-    if (!miembro) return [];
-    const name = `${miembro.nombres} ${miembro.apellidos}`;
+    if (!miembro || seen.has(miembro.id)) return [];
+    seen.add(miembro.id);
+    const name = tidyName(miembro.nombres, miembro.apellidos);
     const photo = integrante.foto ?? miembro.foto;
 
     return [
       {
         key: `miembro-${miembro.id}`,
         name,
+        initials: initialsFromParts(miembro.nombres, miembro.apellidos),
         slug: miembro.slug,
         period: integrante.puesto,
         specialties: integrante.especialidades ?? [],

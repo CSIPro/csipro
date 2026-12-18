@@ -13,7 +13,11 @@ const TeamMember = z.object({
 });
 
 // One photo of the arc.
-export const CMSCreativeTeamPhoto = z.object({ imagen: Media.nullish() });
+// `id` is the row's own id: the same image can be added twice.
+export const CMSCreativeTeamPhoto = z.object({
+  id: z.string().nullish(),
+  imagen: Media.nullish(),
+});
 
 // One team card.
 export const CMSCreativeTeamMember = z.object({
