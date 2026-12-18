@@ -58,3 +58,20 @@ export const initialsFromParts = (givenNames: string, surnames: string) =>
 // words.
 export const tidyName = (...parts: Array<string>) =>
   parts.join(" ").trim().replace(/\s+/g, " ");
+
+// A position and the years it was held, typed together in the CMS, apart:
+// "Presidente 2023–2025" → "Presidente" and "2023–2025". Only years at the
+// end count, including an open period ("2025–actualidad"). Either part can
+// be empty.
+export const splitPeriod = (text: string) => {
+  const tidy = tidyName(text);
+  const years = tidy.match(
+    /(?:^|[\s,(])(\d{4}(?:\s*[-–—]\s*(?:\d{4}|\d{2}|actualidad|presente|hoy))?)\)?$/i,
+  );
+  if (!years) return { position: tidy, years: "" };
+
+  return {
+    position: tidy.slice(0, years.index).replace(/[\s,(·:–—-]+$/, ""),
+    years: years[1],
+  };
+};

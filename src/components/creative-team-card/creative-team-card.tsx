@@ -5,10 +5,9 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { FC, ReactNode, useState } from "react";
 
-import { Chip, ChipLabel } from "@/components/chip/chip";
 import { ResponsivePicture } from "@/components/responsive-picture/responsive-picture";
 import { useMemberByName } from "@/hooks/use-members";
-import { initials } from "@/lib/text";
+import { initials, splitPeriod } from "@/lib/text";
 import { cn } from "@/lib/utils";
 
 // The studio background behind each cut-out photo.
@@ -52,19 +51,6 @@ export interface CreativeTeamMember
   framing?: { zoom?: number; x?: number; y?: number };
 }
 
-// Year ranges ("2023–2025") kept on one line, so a long position doesn't
-// leave "2023–" at the end of one line and "2025" on the next.
-const keepYearsTogether = (text: string) =>
-  text.split(/(\d{4}\s*[–-]\s*\d{4})/).map((part, index) =>
-    index % 2 === 1 ? (
-      <span key={index} className="whitespace-nowrap">
-        {part}
-      </span>
-    ) : (
-      part
-    ),
-  );
-
 // The whole card links to the member's profile once it's found in the CMS.
 const CardShell: FC<{ slug?: string; children: ReactNode }> = ({
   slug,
@@ -94,6 +80,7 @@ export const CreativeTeamCard: FC<{ member: CreativeTeamMember }> = ({
   // Look the profile up by name only for the hand-written list.
   const profile = useMemberByName(member.shortName ?? "", !member.slug);
   const slug = member.slug ?? profile.data?.slug;
+  const { position, years } = splitPeriod(member.period);
   // A photo whose file is gone shows the initials instead.
   const [photoFailed, setPhotoFailed] = useState(false);
   const hasPhoto = Boolean(member.fileName || member.photoUrl) && !photoFailed;
@@ -144,20 +131,22 @@ export const CreativeTeamCard: FC<{ member: CreativeTeamMember }> = ({
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-4 md:p-5">
-        {/* The name is how people find someone, so it wraps in full. */}
-        <h3 className="min-h-[2.5em] text-base font-semibold leading-tight text-white [overflow-wrap:anywhere] md:text-lg md:leading-tight">
-          {member.name}
-        </h3>
-        {/* Rounded by half a line's height: a pill on one line, a rounded
-            box when a long position wraps. */}
-        <Chip
-          background
-          className="w-fit max-w-full rounded-[13px] max-sm:px-2.5 md:rounded-[15px]"
-        >
-          <ChipLabel className="min-w-0 text-xs [overflow-wrap:anywhere] md:text-sm">
-            {keepYearsTogether(member.period)}
-          </ChipLabel>
-        </Chip>
+        <div className="flex flex-col gap-1">
+          {position ? (
+            <p className="text-xs font-medium text-primary-light [overflow-wrap:anywhere] md:text-sm">
+              {position}
+            </p>
+          ) : null}
+          {/* The name is how people find someone, so it wraps in full. */}
+          <h3 className="text-base font-semibold leading-tight text-white [overflow-wrap:anywhere] md:text-lg md:leading-tight">
+            {member.name}
+          </h3>
+        </div>
+        {years ? (
+          <p className="text-xs tabular-nums text-white/60 md:text-sm">
+            {years}
+          </p>
+        ) : null}
         {member.specialties.length > 0 ? (
           <p className="text-xs leading-snug text-white/55 [overflow-wrap:anywhere] md:text-sm">
             {member.specialties.join(" · ")}

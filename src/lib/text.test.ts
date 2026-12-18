@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { hasText, initials, initialsFromParts, tidyName } from "./text";
+import {
+  hasText,
+  initials,
+  initialsFromParts,
+  splitPeriod,
+  tidyName,
+} from "./text";
 
 describe("hasText", () => {
   it("accepts real text", () => {
@@ -55,5 +61,21 @@ describe("tidyName", () => {
     expect(tidyName(" Ángel", "Valenzuela  Echeverría ")).toBe(
       "Ángel Valenzuela Echeverría",
     );
+  });
+});
+
+describe("splitPeriod", () => {
+  it.each([
+    ["Presidente 2023–2025", "Presidente", "2023–2025"],
+    ["Presidenta 2025", "Presidenta", "2025"],
+    ["Vicepresidente (2024 - 2025)", "Vicepresidente", "2024 - 2025"],
+    ["Coordinadora de Diseño, 2024-26", "Coordinadora de Diseño", "2024-26"],
+    ["Miembro 2025–actualidad", "Miembro", "2025–actualidad"],
+    ["Miembro", "Miembro", ""],
+    ["2023–2025", "", "2023–2025"],
+    // Years that aren't at the end belong to the position.
+    ["Líder 2024 de Diseño", "Líder 2024 de Diseño", ""],
+  ])("splits %j", (text, position, years) => {
+    expect(splitPeriod(text)).toEqual({ position, years });
   });
 });
