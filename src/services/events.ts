@@ -100,8 +100,11 @@ export const fetchPopulatedEvents = async (
 };
 
 // Every event, for the events page: the lab has few, so filtering, sorting
-// and paging happen here instead of in several CMS queries. Next caches the
-// request, so the header and the list share it. Null when the CMS can't be
+// and paging happen here instead of in several CMS queries (the CMS can't
+// sort by an event's last date, which lives in an array). Hence
+// pagination=false: a limit would silently drop the oldest events from the
+// list, the counts and the search. Next caches the request, so the header and
+// the list share it. Null when the CMS can't be
 // reached or answers with something unexpected; an empty list means it has
 // no events.
 export const fetchAllEvents = async () => {
@@ -109,7 +112,7 @@ export const fetchAllEvents = async () => {
   if (fixture)
     return parseEach("evento", fixture as Array<unknown>, PopulatedEvent);
 
-  const res = await fetch(`${API_URL}/eventos?depth=2&limit=100`, {
+  const res = await fetch(`${API_URL}/eventos?depth=2&pagination=false`, {
     next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },
   }).catch((error: unknown) => {
     console.warn("CMS: couldn't reach eventos", error);
@@ -118,7 +121,10 @@ export const fetchAllEvents = async () => {
 
   if (!res?.ok) return null;
 
-  const parsed = CMSPaginatedResponse.safeParse(await res.json());
+  // Only the docs: without pagination, the paging fields say nothing.
+  const parsed = CMSPaginatedResponse.pick({ docs: true }).safeParse(
+    await res.json(),
+  );
   if (!parsed.success) {
     console.warn("CMS: unexpected eventos response", parsed.error);
     return null;
@@ -130,9 +136,26 @@ export const fetchAllEvents = async () => {
 const eventTimes = (event: PopulatedEvent) =>
   event.fechas_horas.map((date) => new Date(date.fecha_hora).getTime());
 
-// Upcoming: at least one date still ahead (this includes ongoing events).
-const isUpcoming = (event: PopulatedEvent, now: number) =>
-  eventTimes(event).some((time) => time > now);
+// Upcoming: at least one date still ahead (this includes ongoing events), or
+// no dates yet, which the cards show as "Fecha por confirmar".
+const isUpcoming = (event: PopulatedEvent, now: number) => {
+  const times = eventTimes(event);
+  return times.length === 0 || times.some((time) => time > now);
+};
+
+// Editors write the same type in different ways ("TALLER", "Taller ").
+// Types that only differ in case or surrounding spaces are one type.
+const typeKey = (type: string) => type.trim().toLowerCase();
+
+// Each type once, as first written, with the events of that type.
+const groupTypes = (events: Array<PopulatedEvent>) => {
+  const groups = new Map<string, string>();
+  for (const event of events) {
+    const key = typeKey(event.tipo);
+    if (!groups.has(key)) groups.set(key, event.tipo.trim());
+  }
+  return Array.from(groups, ([key, type]) => ({ key, type }));
+};
 
 // What the events page header needs: the next event to come (if any), how
 // many have already happened, and which kinds of events the lab runs.
@@ -153,10 +176,15 @@ export const fetchEventsOverview = async () => {
 
   return {
     next: upcoming
-      ? { event: upcoming.event, date: new Date(upcoming.nextDate) }
+      ? {
+          event: upcoming.event,
+          date: new Date(upcoming.nextDate),
+          // Some sessions already happened: the event is underway.
+          ongoing: eventTimes(upcoming.event).some((time) => time <= now),
+        }
       : null,
     completed: events.filter((event) => !isUpcoming(event, now)).length,
-    types: Array.from(new Set(events.map((event) => event.tipo))),
+    types: groupTypes(events).map(({ type }) => type),
   };
 };
 
@@ -203,10 +231,10 @@ export const fetchFilteredEvents = async ({
     matchesSearch(searchableText(event), query),
   );
 
-  const picked = pickedTypes.map((type) => type.toLowerCase());
+  const picked = pickedTypes.map(typeKey);
   const ofType =
     picked.length > 0
-      ? matching.filter((event) => picked.includes(event.tipo.toLowerCase()))
+      ? matching.filter((event) => picked.includes(typeKey(event.tipo)))
       : matching;
 
   const counts = {
@@ -225,15 +253,30 @@ export const fetchFilteredEvents = async ({
         )
       : [...ofType];
 
-  // By each event's last date, the same date the list used before. An event
-  // saved without dates goes by when it was created, so the order stays put.
+  // An event saved without dates goes by when it was created, so the order
+  // stays put.
   const lastDate = (event: PopulatedEvent) =>
     event.fechas_horas.length > 0
       ? Math.max(...eventTimes(event))
       : new Date(event.createdAt).getTime();
-  filtered.sort((a, b) =>
-    sort === "antiguos" ? lastDate(a) - lastDate(b) : lastDate(b) - lastDate(a),
-  );
+  // The next session still ahead. Events without dates go after the dated
+  // ones, since nobody can plan for them yet.
+  const nextDate = (event: PopulatedEvent) =>
+    Math.min(...eventTimes(event).filter((time) => time > now));
+
+  if (sort === "antiguos") {
+    // The whole history, oldest first, by each event's last date.
+    filtered.sort((a, b) => lastDate(a) - lastDate(b));
+  } else {
+    // What's coming first, soonest at the top; then what already happened,
+    // newest first.
+    filtered.sort((a, b) => {
+      const [aUpcoming, bUpcoming] = [isUpcoming(a, now), isUpcoming(b, now)];
+      if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;
+      if (!aUpcoming) return lastDate(b) - lastDate(a);
+      return nextDate(a) - nextDate(b) || lastDate(a) - lastDate(b);
+    });
+  }
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   const currentPage = Math.min(page, totalPages);
@@ -247,11 +290,9 @@ export const fetchFilteredEvents = async ({
     currentPage,
     totalPages,
     // Every type with how many events it has, for the filter menu.
-    types: Array.from(new Set(events.map((event) => event.tipo))).map(
-      (type) => ({
-        type,
-        count: matching.filter((event) => event.tipo === type).length,
-      }),
-    ),
+    types: groupTypes(events).map(({ key, type }) => ({
+      type,
+      count: matching.filter((event) => typeKey(event.tipo) === key).length,
+    })),
   };
 };

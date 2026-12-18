@@ -16,6 +16,7 @@ import { CMS_URL, cn, getSmallestImageNotThumbnail } from "@/lib/utils";
 import { EventDate, PopulatedEvent } from "@/models/events";
 import { Media } from "@/models/media";
 
+import { EventCover } from "./event-cover";
 import {
   BrandingHeader,
   BrandingHeaderHighlight,
@@ -194,9 +195,6 @@ const CompactEventCard: React.FC<CompactEventCardProps> = ({
   ...props
 }) => {
   const { label, variant } = EVENT_STATUS[status];
-  const image = getSmallestImageNotThumbnail(props.image);
-  // Logos (PNG/SVG, often transparent) are shown whole; photos fill the frame.
-  const isLogo = /png|svg/.test(props.image.mimeType);
   const spots = props.spots ?? 0;
 
   return (
@@ -204,16 +202,11 @@ const CompactEventCard: React.FC<CompactEventCardProps> = ({
       {/* The image clips itself, not the card, so the organizers' name
           tooltips can spill outside the card. */}
       <div className="relative aspect-[16/9] overflow-hidden rounded-t-2xl bg-surface">
-        <Image
-          src={`${CMS_URL}${image.url}`}
-          alt={props.image.alt}
-          fill
+        <EventCover
+          image={props.image}
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          className={cn(
-            "transition-transform duration-300 group-hover:scale-105",
-            isLogo ? "object-contain p-8" : "object-cover",
-          )}
-          loading="lazy"
+          className="transition-transform duration-300 group-hover:scale-105"
+          logoClassName="p-8"
         />
         {/* The type gives way to the status: a long one is cut short, with
             the whole of it on hover. */}

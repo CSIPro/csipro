@@ -28,9 +28,14 @@ export const EmptyState: FC<Props> = ({
       <span className="flex size-11 items-center justify-center rounded-full bg-primary/20 text-primary-light ring-1 ring-primary-light/40">
         <Icon size={22} aria-hidden />
       </span>
-      <p className="font-medium text-white">{title}</p>
+      {/* Titles can quote what a visitor typed, e.g. a pasted link. */}
+      <p className="max-w-full font-medium text-white [overflow-wrap:anywhere]">
+        {title}
+      </p>
       {description ? (
-        <p className="max-w-sm text-sm text-white/55">{description}</p>
+        <p className="max-w-sm text-sm text-white/55 [overflow-wrap:anywhere]">
+          {description}
+        </p>
       ) : null}
     </div>
   );
