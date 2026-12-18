@@ -12,6 +12,7 @@ export const FIXTURE_SETS = [
   "empty",
   "one",
   "no-dates",
+  "many",
 ] as const;
 export type FixtureSet = (typeof FIXTURE_SETS)[number];
 
@@ -381,6 +382,30 @@ const worst = {
       participantes: worstTeam.slice(1, 3),
       image: COVERS.braintive,
     }),
+    // The same types as above, typed by another editor: "Hackathon" next to
+    // "HACKATHON", and "Charla " with the space the CMS keeps.
+    event({
+      tipo: "Hackathon",
+      titulo: "Datatón de Movilidad Urbana",
+      dates: [daysFromNow(-120), daysFromNow(-119)],
+      lugar: "Edificio 3K",
+      cupos: 80,
+      asistentes: 71,
+      participantes: worstTeam.slice(4, 7),
+      image: COVERS.gen2020,
+    }),
+    // A cover whose file was deleted from the CMS: the record is still
+    // there, so the event passes the schema but its image 404s.
+    event({
+      tipo: "Charla ",
+      titulo: "Seguridad en aplicaciones web",
+      dates: [daysFromNow(-200)],
+      lugar: "Sala de usos múltiples",
+      cupos: 50,
+      asistentes: 50,
+      participantes: worstTeam.slice(7, 8),
+      image: media("/media-eliminada/portada-charla.jpg", 1200, 675, ""),
+    }),
     ...demo.eventos.slice(1),
   ],
   proyectos: [
@@ -467,10 +492,44 @@ const noDates = {
   ],
 };
 
+// A hundred events, more than fit on ten pages, with the kinds of titles and
+// places the lab really uses. Most are past, as in a
+// lab that has run for years.
+const MANY_TITLES = [
+  "Taller de Git y GitHub",
+  "Introducción a React",
+  "Charla: Experiencias en prácticas profesionales",
+  "Taller de Figma para desarrolladores",
+  "Docker desde cero",
+  "Pláticas de egresados",
+  "Bases de datos con PostgreSQL",
+  "Concurso de programación interno",
+];
+const MANY_TYPES = ["TALLER", "CHARLA", "HACKATHON", "CONCURSO", "MEETUP"];
+const MANY_PLACES = ["Laboratorio CSI PRO", "Auditorio 5K", "Edificio 3K"];
+const MANY_COVERS = [COVERS.github, COVERS.gen2020, COVERS.braintive];
+
+const many = {
+  ...demo,
+  eventos: Array.from({ length: 100 }, (_, index) =>
+    event({
+      tipo: MANY_TYPES[index % MANY_TYPES.length],
+      titulo: `${MANY_TITLES[index % MANY_TITLES.length]} ${Math.floor(index / MANY_TITLES.length) + 1}`,
+      dates: [daysFromNow(index < 3 ? 5 + index * 7 : -(index * 14))],
+      lugar: MANY_PLACES[index % MANY_PLACES.length],
+      cupos: 30,
+      asistentes: 10 + (index % 20),
+      participantes: demoTeam.slice(0, 1 + (index % 3)),
+      image: MANY_COVERS[index % MANY_COVERS.length],
+    }),
+  ),
+};
+
 export const FIXTURES: Record<FixtureSet, Record<FixtureKey, unknown>> = {
   demo,
   worst,
   empty,
   one,
   "no-dates": noDates,
+  many,
 };
