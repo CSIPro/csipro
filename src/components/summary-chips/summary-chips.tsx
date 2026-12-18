@@ -12,6 +12,9 @@ import { countProjects } from "@/services/projects";
 
 import { Chip, ChipIcon, ChipLabel, ChipSkeleton } from "../chip/chip";
 
+// "1,284"
+const formatCount = (count: number) => count.toLocaleString("es-MX");
+
 interface Props {
   className?: string;
 }
@@ -43,7 +46,7 @@ export async function SummaryChips({ className }: Props = {}) {
                 <CircleUser size={18} />
               </ChipIcon>
               <ChipLabel className="text-sm">
-                {membersCount.active} miembro
+                {formatCount(membersCount.active)} miembro
                 {membersCount.active !== 1 ? "s" : ""}
               </ChipLabel>
             </Chip>
@@ -54,7 +57,7 @@ export async function SummaryChips({ className }: Props = {}) {
                 <GraduationCap size={18} />
               </ChipIcon>
               <ChipLabel className="text-sm">
-                {membersCount.graduated}{" "}
+                {formatCount(membersCount.graduated)}{" "}
                 {membersCount.graduated !== 1 ? "egresados" : "egresado"}
               </ChipLabel>
             </Chip>
@@ -69,7 +72,7 @@ export async function SummaryChips({ className }: Props = {}) {
                 <SquareCode size={18} />
               </ChipIcon>
               <ChipLabel className="text-sm">
-                {projectsCount.active}{" "}
+                {formatCount(projectsCount.active)}{" "}
                 {projectsCount.active > 1
                   ? "proyectos activos"
                   : "proyecto activo"}
@@ -82,7 +85,7 @@ export async function SummaryChips({ className }: Props = {}) {
                 <BookmarkCheck size={18} />
               </ChipIcon>
               <ChipLabel className="text-sm">
-                {projectsCount.finished}{" "}
+                {formatCount(projectsCount.finished)}{" "}
                 {projectsCount.finished > 1
                   ? "proyectos terminados"
                   : "proyecto terminado"}

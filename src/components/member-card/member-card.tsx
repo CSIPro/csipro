@@ -7,6 +7,8 @@ import { FC, useEffect, useState } from "react";
 
 import { accentGradient } from "@/constants/accent-colors";
 import { formatLab } from "@/lib/dates";
+import { initials } from "@/lib/text";
+import { useImageFailed } from "@/lib/use-image-failed";
 import { CMS_URL } from "@/lib/utils";
 import { PopulatedMember } from "@/models/members";
 
@@ -59,16 +61,41 @@ const getMetaLabel = (member: PopulatedMember) => {
   return parts.join(" · ");
 };
 
+// The member's photo, or their initials when the file is missing.
+const MemberPhoto: FC<{ member: PopulatedMember }> = ({ member }) => {
+  const { failed, onError, ref } = useImageFailed();
+  const url =
+    member.foto.sizes?.medium?.url ??
+    member.foto.sizes?.small?.url ??
+    member.foto.url;
+
+  return failed ? (
+    <span
+      aria-hidden
+      className="flex size-full items-center justify-center text-4xl font-bold text-primary-light/60 md:text-5xl"
+    >
+      {initials(member.short_name)}
+    </span>
+  ) : (
+    <Image
+      ref={ref}
+      src={`${CMS_URL}${url}`}
+      alt={member.foto.alt}
+      fill
+      unoptimized
+      onError={onError}
+      className="object-cover object-[50%_30%] transition-transform duration-300 group-hover:scale-105"
+    />
+  );
+};
+
 interface MemberCardProps {
   member: PopulatedMember;
 }
 
 export const MemberCard: FC<MemberCardProps> = ({ member }) => {
   const isNew = useIsNewMember(member.fecha_entrada);
-  const photoUrl =
-    member.foto.sizes?.medium?.url ??
-    member.foto.sizes?.small?.url ??
-    member.foto.url;
+  const position = getPositionLabel(member.cargo);
   const meta = getMetaLabel(member);
   const gradient = accentGradient(member.id);
 
@@ -91,13 +118,7 @@ export const MemberCard: FC<MemberCardProps> = ({ member }) => {
       />
       <div className="flex h-full flex-col overflow-hidden rounded-[10px] bg-surface">
         <div className="relative aspect-[4/5] w-full overflow-hidden bg-white/5">
-          <Image
-            src={`${CMS_URL}${photoUrl}`}
-            alt={member.foto.alt}
-            fill
-            unoptimized
-            className="object-cover object-[50%_30%] transition-transform duration-300 group-hover:scale-105"
-          />
+          <MemberPhoto member={member} />
           {isNew ? (
             <span className="absolute left-2 top-2 rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-white">
               Nuevo
@@ -106,11 +127,19 @@ export const MemberCard: FC<MemberCardProps> = ({ member }) => {
         </div>
 
         <div className="flex flex-1 flex-col gap-0.5 p-3 md:p-4">
-          <h3 className="line-clamp-2 text-base font-bold leading-tight text-white md:text-lg">
+          {/* Smaller on the narrowest phones, where a name like "Christopher"
+              is wider than the card. */}
+          <h3
+            title={member.short_name}
+            className="line-clamp-2 break-words text-sm font-bold leading-tight text-white min-[360px]:text-base md:text-lg"
+          >
             {member.short_name}
           </h3>
-          <p className="text-sm text-white/60">
-            {getPositionLabel(member.cargo)}
+          <p
+            title={position}
+            className="line-clamp-2 break-words text-xs text-white/60 min-[360px]:text-sm"
+          >
+            {position}
           </p>
           {meta ? (
             <p className="mt-auto pt-2 text-xs text-white/45">{meta}</p>

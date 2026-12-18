@@ -199,19 +199,23 @@ export const countMembers = async () => {
 
 // Every member, for the Nosotros list: the lab is small, so the search
 // (which ignores accents, unlike the CMS), filters, sorting and paging
-// happen here. Next caches the request.
+// happen here. Hence pagination=false: a limit would silently drop members
+// from the list, the counts and the search. Next caches the request.
 const fetchAllMembers = async () => {
   const fixture = await devFixture("miembros");
   if (fixture)
     return parseEach("miembro", fixture as Array<unknown>, PopulatedMember);
 
-  const res = await fetch(`${API_URL}/miembros?depth=2&limit=200`, {
+  const res = await fetch(`${API_URL}/miembros?depth=2&pagination=false`, {
     next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },
   });
 
   if (!res.ok) return [];
 
-  const parsed = CMSPaginatedResponse.safeParse(await res.json());
+  // Only the docs: without pagination, the paging fields say nothing.
+  const parsed = CMSPaginatedResponse.pick({ docs: true }).safeParse(
+    await res.json(),
+  );
   if (!parsed.success) {
     console.warn("CMS: unexpected miembros response", parsed.error);
     return [];

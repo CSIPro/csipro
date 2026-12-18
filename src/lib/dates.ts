@@ -10,6 +10,12 @@ export const LAB_TIME_ZONE = "America/Hermosillo";
 export const toLabTime = (date: Date | string | number) =>
   new Date(new Date(date).toLocaleString("en-US", { timeZone: LAB_TIME_ZONE }));
 
+// The year to show for a date. A year-only date is a calendar date, not a
+// moment: "2014-01-01" saved at midnight UTC is still 2014, though it was
+// 2013 in Hermosillo at that instant.
+export const displayYear = (date: Date | string | number, yearOnly = false) =>
+  yearOnly ? new Date(date).getUTCFullYear() : toLabTime(date).getFullYear();
+
 // date-fns `format`, in Hermosillo time.
 export const formatLab = (
   date: Date | string | number,

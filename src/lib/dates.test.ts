@@ -1,7 +1,12 @@
 import { es } from "date-fns/locale";
 import { describe, expect, it } from "vitest";
 
-import { countLabDays, formatLab, formatLabDateRange } from "./dates";
+import {
+  countLabDays,
+  displayYear,
+  formatLab,
+  formatLabDateRange,
+} from "./dates";
 
 describe("formatLab", () => {
   it("shows times as they were in Hermosillo", () => {
@@ -15,6 +20,17 @@ describe("formatLab", () => {
     expect(formatLab("2023-03-07T03:00:00.000Z", "yyyy-MM-dd HH:mm")).toBe(
       "2023-03-06 20:00",
     );
+  });
+});
+
+describe("displayYear", () => {
+  it("keeps the year of a year-only date saved at midnight UTC", () => {
+    expect(displayYear("2014-01-01T00:00:00.000Z", true)).toBe(2014);
+    expect(displayYear("2014-01-01T12:00:00.000Z", true)).toBe(2014);
+  });
+
+  it("uses the year in Hermosillo for a moment", () => {
+    expect(displayYear("2027-01-01T01:00:00.000Z")).toBe(2026);
   });
 });
 

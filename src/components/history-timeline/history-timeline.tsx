@@ -24,7 +24,8 @@ import {
 
 import { Chip, ChipIcon, ChipLabel } from "@/components/chip/chip";
 import { MilestoneKind } from "@/constants/timeline";
-import { formatLab, toLabTime } from "@/lib/dates";
+import { displayYear, formatLab } from "@/lib/dates";
+import { useImageFailed } from "@/lib/use-image-failed";
 import { cn } from "@/lib/utils";
 import type { TimelineItem } from "@/services/timeline";
 
@@ -43,7 +44,45 @@ const KINDS: Record<
   logro: { label: "Logro", icon: Trophy, variant: "yellow" },
 };
 
-const yearOf = (date: string) => toLabTime(date).getFullYear();
+const yearOf = (item: TimelineItem) => displayYear(item.date, item.yearOnly);
+
+// A milestone's photo, filling its (positioned) parent, or `fallback` when
+// the file is missing. Give it a key when its photo can change.
+const MilestonePhoto: FC<{
+  src: string;
+  alt: string;
+  fallback: ReactNode;
+  className?: string;
+}> = ({ src, alt, fallback, className }) => {
+  const { failed, onError, ref } = useImageFailed();
+
+  if (failed) return fallback;
+
+  return (
+    <Image
+      ref={ref}
+      src={src}
+      alt={alt}
+      fill
+      unoptimized
+      loading="lazy"
+      onError={onError}
+      className={cn("object-cover object-[50%_30%]", className)}
+    />
+  );
+};
+
+// The milestone's icon where its photo would go.
+const PhotoIcon: FC<{ icon: LucideIcon }> = ({ icon: Icon }) => (
+  <div className="flex size-full items-center justify-center bg-[radial-gradient(circle_at_50%_45%,hsl(var(--primary)/0.25),transparent_65%)]">
+    <Icon
+      size={48}
+      strokeWidth={1.5}
+      aria-hidden
+      className="text-primary-light"
+    />
+  </div>
+);
 
 // The card's content, shared by plain milestones and the linked ones.
 const CardBody: FC<{ item: TimelineItem }> = ({ item }) => {
@@ -62,13 +101,13 @@ const CardBody: FC<{ item: TimelineItem }> = ({ item }) => {
           {item.yearOnly ? (
             // Where the year column is hidden (phones, and laptops with the side
             // panel), the year shows here.
-            <span className="md:hidden lg:inline">{yearOf(item.date)}</span>
+            <span className="md:hidden lg:inline">{yearOf(item)}</span>
           ) : (
             formatLab(new Date(item.date), "LLL yyyy", { locale: es })
           )}
         </span>
       </div>
-      <h3 className="mt-2 font-semibold leading-snug text-white">
+      <h3 className="mt-2 font-semibold leading-snug text-white [overflow-wrap:anywhere]">
         {item.title}
         {item.href ? (
           <ArrowUpRight
@@ -78,18 +117,15 @@ const CardBody: FC<{ item: TimelineItem }> = ({ item }) => {
           />
         ) : null}
       </h3>
-      <p className="mt-1 text-sm leading-relaxed text-white/55">
+      <p className="mt-1 text-sm leading-relaxed text-white/55 [overflow-wrap:anywhere]">
         {item.description}
       </p>
       {item.image ? (
         <div className="relative mt-3 h-36 overflow-hidden rounded-xl bg-background sm:h-44">
-          <Image
+          <MilestonePhoto
             src={item.image.src}
             alt={item.image.alt}
-            fill
-            unoptimized
-            loading="lazy"
-            className="object-cover object-[50%_30%]"
+            fallback={<PhotoIcon icon={Icon} />}
           />
         </div>
       ) : null}
@@ -133,7 +169,7 @@ interface Props {
 
 // The first year of the history, for "Año N de CSI PRO".
 const startYear = (items: Array<TimelineItem>) =>
-  items.length > 0 ? yearOf(items[0].date) : new Date().getFullYear();
+  items.length > 0 ? yearOf(items[0]) : new Date().getFullYear();
 
 // On laptops and up: a panel that stays in view beside the line and follows
 // it, with the active year, how far into the lab's story it is, the active
@@ -147,16 +183,16 @@ const HistoryPanel: FC<{
   const current = items.find((item) => item.id === active) ?? items[0];
   if (!current) return null;
 
-  const year = isToday ? new Date().getFullYear() : yearOf(current.date);
+  const year = isToday ? new Date().getFullYear() : yearOf(current);
   const first = startYear(items);
-  const inYear = items.filter((item) => yearOf(item.date) === year);
+  const inYear = items.filter((item) => yearOf(item) === year);
   const photo =
     (!isToday && current.image) ||
     [...inYear].reverse().find((item) => item.image)?.image;
-  const { icon: Icon } = KINDS[current.kind];
+  const panelIcon = isToday ? Rocket : KINDS[current.kind].icon;
 
   // One step per year with milestones, plus today.
-  const years = Array.from(new Set(items.map((item) => yearOf(item.date))));
+  const years = Array.from(new Set(items.map((item) => yearOf(item))));
   const reached = isToday ? years.length + 1 : years.indexOf(year) + 1;
 
   return (
@@ -175,30 +211,15 @@ const HistoryPanel: FC<{
 
       <div className="relative mt-5 aspect-[4/3] overflow-hidden rounded-xl border border-primary-light/20 bg-background">
         {photo ? (
-          <Image
+          <MilestonePhoto
             key={photo.src}
             src={photo.src}
             alt=""
-            fill
-            unoptimized
-            className="object-cover object-[50%_30%] motion-safe:animate-in motion-safe:fade-in-0"
+            fallback={<PhotoIcon icon={panelIcon} />}
+            className="motion-safe:animate-in motion-safe:fade-in-0"
           />
         ) : (
-          <div className="flex size-full items-center justify-center bg-[radial-gradient(circle_at_50%_45%,hsl(var(--primary)/0.25),transparent_65%)]">
-            {isToday ? (
-              <Rocket
-                size={48}
-                strokeWidth={1.5}
-                className="text-primary-light"
-              />
-            ) : (
-              <Icon
-                size={48}
-                strokeWidth={1.5}
-                className="text-primary-light"
-              />
-            )}
-          </div>
+          <PhotoIcon icon={panelIcon} />
         )}
       </div>
       <p className="mt-3 line-clamp-1 font-semibold text-white">
@@ -283,7 +304,7 @@ export const HistoryTimeline: FC<Props> = ({ items }) => {
           const isActive = active === item.id;
           // The year shows only where it changes.
           const showYear =
-            index === 0 || yearOf(items[index - 1].date) !== yearOf(item.date);
+            index === 0 || yearOf(items[index - 1]) !== yearOf(item);
           const cardClass = cn(
             "group block rounded-2xl border bg-surface/80 p-4 transition duration-300 md:p-5",
             isActive
@@ -295,7 +316,7 @@ export const HistoryTimeline: FC<Props> = ({ items }) => {
 
           return (
             <li key={item.id} data-id={item.id} {...pick(item.id)}>
-              <Row year={showYear ? yearOf(item.date) : null} active={isActive}>
+              <Row year={showYear ? yearOf(item) : null} active={isActive}>
                 {item.href ? (
                   <Link href={item.href} className={cardClass}>
                     <CardBody item={item} />
