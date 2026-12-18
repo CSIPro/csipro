@@ -201,6 +201,10 @@ export const countMembers = async () => {
 // (which ignores accents, unlike the CMS), filters, sorting and paging
 // happen here. Next caches the request.
 const fetchAllMembers = async () => {
+  const fixture = await devFixture("miembros");
+  if (fixture)
+    return parseEach("miembro", fixture as Array<unknown>, PopulatedMember);
+
   const res = await fetch(`${API_URL}/miembros?depth=2&limit=200`, {
     next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },
   });

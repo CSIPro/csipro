@@ -19,9 +19,11 @@ export type FixtureSet = (typeof FIXTURE_SETS)[number];
 export type FixtureKey =
   | "eventos"
   | "proyectos"
+  | "miembros"
   | "miembros/count"
   | "proyectos/count"
-  | "equipo-creativo";
+  | "equipo-creativo"
+  | "hitos";
 
 const STAMP = "2026-01-01T00:00:00.000Z";
 const DAY = 24 * 60 * 60 * 1000;
@@ -70,14 +72,32 @@ const PORTRAITS = [
   "/creative-team/karolina-badilla/karolina-badilla-small.webp",
 ];
 
+const DEGREE = {
+  id: 1,
+  nombre: "Ingeniería en Sistemas de Información",
+  codigo: "ISI",
+  slug: "isi",
+  createdAt: STAMP,
+  updatedAt: STAMP,
+};
+
 let nextMemberId = 1;
 const member = (
   nombres: string,
   apellidos: string,
   short_name: string,
-  options: { photo?: string } = {},
+  options: {
+    photo?: string;
+    photoSize?: [number, number];
+    estado?: "activo" | "egresado" | "inactivo";
+    cargo?: string | { id: number; nombre: string } | null;
+    fecha_entrada?: string | null;
+    proyectos?: number;
+    eventos?: number;
+  } = {},
 ) => {
   const id = nextMemberId++;
+  const [width, height] = options.photoSize ?? [400, 533];
   return {
     id,
     nombres,
@@ -89,25 +109,52 @@ const member = (
     redes: [],
     portfolio: null,
     sobre_mi: null,
-    estado: "activo",
+    estado: options.estado ?? "activo",
     slug: `miembro-${id}`,
-    fecha_entrada: STAMP,
+    fecha_entrada:
+      options.fecha_entrada === undefined ? STAMP : options.fecha_entrada,
     fecha_salida: null,
     foto: media(
       options.photo ?? PORTRAITS[id % PORTRAITS.length],
-      400,
-      533,
+      width,
+      height,
       short_name,
     ),
     "fotos-secundarias": [],
-    carrera: null,
+    carrera: DEGREE,
     tecnologias: [],
-    cargo: null,
+    cargo: options.cargo ?? null,
     intereses: [],
+    // The member list reads these counts (depth=2 joins).
+    proyectos: {
+      docs: [],
+      hasNextPage: false,
+      totalDocs: options.proyectos ?? 0,
+    },
+    eventos: { docs: [], hasNextPage: false, totalDocs: options.eventos ?? 0 },
+    resume: null,
     createdAt: STAMP,
     updatedAt: STAMP,
   };
 };
+
+// A "hito" for the Nosotros timeline, shaped like the CMS's.
+let nextMilestoneId = 1;
+const milestone = (fields: {
+  tipo: "fundacion" | "generacion" | "logro";
+  fecha: string;
+  titulo: string;
+  descripcion: string;
+  solo_anio?: boolean;
+  imagen?: ReturnType<typeof media> | null;
+  enlace?: string | null;
+}) => ({
+  id: nextMilestoneId++,
+  solo_anio: false,
+  imagen: null,
+  enlace: null,
+  ...fields,
+});
 
 type Member = ReturnType<typeof member>;
 
@@ -296,6 +343,53 @@ const demoTeam = [
   member("Kevin", "Ochoa", "Kevin Ochoa"),
 ];
 
+const daysAgo = (days: number) =>
+  new Date(Date.now() - days * DAY).toISOString();
+
+const demoMembers = [
+  ...demoTeam,
+  member("Andrés", "Antelo", "Andrés Antelo", {
+    cargo: "Desarrollo",
+    proyectos: 3,
+  }),
+  member("Luis", "Hernández", "Luis Hernández", { proyectos: 2 }),
+  member("Verónica", "Rodríguez", "Verónica Rodríguez", { eventos: 4 }),
+  member("Karolina", "Badilla", "Karolina Badilla", {
+    estado: "egresado",
+    proyectos: 5,
+  }),
+  member("David", "Núñez", "David Núñez", { estado: "egresado" }),
+];
+
+const DEMO_MILESTONES = [
+  milestone({
+    tipo: "fundacion",
+    fecha: "2014-01-01T12:00:00.000Z",
+    solo_anio: true,
+    titulo: "Nace CSI PRO",
+    descripcion:
+      "Estudiantes de la Universidad de Sonora abren un espacio para desarrollar software y aprender haciendo.",
+  }),
+  milestone({
+    tipo: "generacion",
+    fecha: "2017-01-01T12:00:00.000Z",
+    solo_anio: true,
+    titulo: "Generación 2017–2024",
+    descripcion:
+      "Llega una de las generaciones que hicieron crecer el laboratorio.",
+    imagen: COVERS.gen2017,
+  }),
+  milestone({
+    tipo: "generacion",
+    fecha: "2020-01-01T12:00:00.000Z",
+    solo_anio: true,
+    titulo: "Generación 2020–2025",
+    descripcion:
+      "Una nueva generación se suma a los proyectos del laboratorio.",
+    imagen: COVERS.gen2020,
+  }),
+];
+
 const demo = {
   eventos: [
     event({
@@ -461,6 +555,8 @@ const demo = {
       },
     ],
   }),
+  miembros: demoMembers,
+  hitos: DEMO_MILESTONES,
 };
 
 // ---------------------------------------------------------------------------
@@ -498,6 +594,211 @@ const aleksandra = member(
   "Aleksandra Wiśniewska",
   { photo: CUTOUTS.karolina },
 );
+// The Nosotros list. The first twelve (page one, in CMS order) each carry a
+// different failure; the rest fill the list enough for a dozen
+// pages, as the lab's members add up over the years.
+const FIRST_NAMES = [
+  "Ana",
+  "Luis",
+  "Daniela",
+  "José",
+  "Fernanda",
+  "Diego",
+  "Valeria",
+  "Jesús",
+  "Paola",
+  "Carlos",
+  "Mariana",
+  "Jorge",
+];
+const LAST_NAMES = [
+  "García",
+  "López",
+  "Martínez",
+  "Valenzuela",
+  "Romero",
+  "Encinas",
+  "Félix",
+  "Durazo",
+  "Moreno",
+  "Quintero",
+  "Navarro",
+  "Ibarra",
+  "Soto",
+];
+
+const worstMembers = [
+  // Full legal name as the short name, with lowercase particles: three lines
+  // at phone width, clamped to two.
+  member(
+    "María José",
+    "de la Cruz y Fernández",
+    "María José de la Cruz y Fernández",
+    {
+      cargo: { id: 1, nombre: "Coordinadora General" },
+      fecha_entrada: "2019-08-15T12:00:00.000Z",
+      proyectos: 14,
+    },
+  ),
+  // Two letters, no position, no join date, nothing to count.
+  member("Jo", "", "Jo", { fecha_entrada: null }),
+  // A long position typed as free text, a suffix, exactly one project.
+  member(
+    "Christopher Alexander",
+    "Montgomery III",
+    "Christopher Montgomery III",
+    {
+      estado: "egresado",
+      cargo: "Líder de Desarrollo Frontend y Diseño de Experiencia de Usuario",
+      proyectos: 1,
+    },
+  ),
+  // The photo was deleted in the CMS: the URL 404s.
+  member("Seán", "O'Brien-Ó Súilleabháin", "Seán O'Brien-Ó Súilleabháin", {
+    photo: "/media-eliminada/foto-perfil.jpg",
+    eventos: 1,
+  }),
+  // Hyphenated compound surname, joined last month ("Nuevo" badge).
+  member(
+    "Aleksandra",
+    "Wiśniewska-Kowalczyk",
+    "Aleksandra Wiśniewska-Kowalczyk",
+    {
+      fecha_entrada: daysAgo(30),
+      cargo: "Investigación",
+      eventos: 1,
+    },
+  ),
+  // Stacked diacritics under a two-line clamp.
+  member("Đặng Thị", "Ngọc Hân", "Đặng Thị Ngọc Hân", { proyectos: 2 }),
+  // A group photo uploaded as the profile picture.
+  member(
+    "Konstantin",
+    "Oberhauser-Wettstein",
+    "Konstantin Oberhauser-Wettstein",
+    {
+      photo:
+        "/landing-hero/gen-2017-2024/miembros-csipro-gen-2017-2024-small.webp",
+      photoSize: [1200, 675],
+      estado: "inactivo",
+    },
+  ),
+  // One long word: a double surname written without a space.
+  member(
+    "Maximiliano",
+    "Fernández-Villaseñor",
+    "Maximiliano Fernández-Villaseñor",
+    {
+      cargo: { id: 2, nombre: "Infraestructura y DevOps" },
+      proyectos: 112,
+    },
+  ),
+  // Two members with the same name.
+  member("Luis", "Hernández", "Luis Hernández", { proyectos: 2 }),
+  member("Luis", "Hernández", "Luis Hernández", {
+    estado: "egresado",
+    eventos: 3,
+  }),
+  // A tall screenshot as the photo.
+  member("Verónica", "Rodríguez", "Verónica Rodríguez", {
+    photoSize: [400, 1600],
+    cargo: "",
+  }),
+  member("Karolina", "Badilla", "Karolina Badilla", { proyectos: 5 }),
+  ...Array.from({ length: 140 }, (_, index) => {
+    const first = FIRST_NAMES[index % FIRST_NAMES.length];
+    const last = LAST_NAMES[(index * 7) % LAST_NAMES.length];
+    return member(first, last, `${first} ${last}`, {
+      estado: index % 3 === 0 ? "activo" : "egresado",
+      fecha_entrada: new Date(
+        Date.UTC(2014 + (index % 12), index % 12, 15),
+      ).toISOString(),
+      proyectos: index % 4,
+    });
+  }),
+];
+
+const WORST_MILESTONES = [
+  // Written by a seed script as `new Date("2014-01-01")`: UTC midnight, which
+  // is still 2013 in Hermosillo.
+  milestone({
+    tipo: "fundacion",
+    fecha: "2014-01-01T00:00:00.000Z",
+    solo_anio: true,
+    titulo: "Nace CSI PRO",
+    descripcion:
+      "Estudiantes de la Universidad de Sonora abren un espacio para desarrollar software y aprender haciendo.",
+  }),
+  // A whole paragraph pasted from a press release.
+  milestone({
+    tipo: "generacion",
+    fecha: "2017-01-01T12:00:00.000Z",
+    solo_anio: true,
+    titulo: "Generación 2017–2024",
+    descripcion:
+      "Llega una de las generaciones que hicieron crecer el laboratorio. Durante siete años, sus integrantes participaron en más de treinta proyectos internos y externos, organizaron los primeros talleres abiertos a toda la universidad, representaron a la Universidad de Sonora en concursos regionales y nacionales de programación, y dejaron las bases del proceso de mentoría que el laboratorio sigue usando hoy con cada generación nueva que llega al CSI PRO.",
+    imagen: COVERS.gen2017,
+  }),
+  // Long official prize name, a link to the news story, and a photo that
+  // was deleted.
+  milestone({
+    tipo: "logro",
+    fecha: "2019-05-20T19:00:00.000Z",
+    titulo:
+      "Primer lugar nacional en el Concurso de Innovación Tecnológica InnovaTecNM 2019, categoría Software y Servicios Digitales",
+    descripcion:
+      "Con el proyecto Alfa, de registro de asistencia por código QR.",
+    imagen: media(
+      "/media-eliminada/premio-2019.jpg",
+      1200,
+      800,
+      "Equipo en la premiación",
+    ),
+    enlace: "https://example.com/noticias/2019/csipro-innovatecnm",
+  }),
+  // A bare URL in the description.
+  milestone({
+    tipo: "logro",
+    fecha: "2021-03-10T19:00:00.000Z",
+    titulo: "Hackathon regional",
+    descripcion:
+      "Nota completa: https://example.com/noticias/2021/03/csipro-gana-primer-lugar-en-el-hackathon-regional-de-desarrollo-sustentable",
+  }),
+  // A two-letter title and a one-word description.
+  milestone({
+    tipo: "logro",
+    fecha: "2022-02-01T19:00:00.000Z",
+    titulo: "AWS",
+    descripcion: "Alianza.",
+  }),
+  // A tall poster as the photo.
+  milestone({
+    tipo: "generacion",
+    fecha: "2022-08-15T19:00:00.000Z",
+    titulo: "Generación 2022",
+    descripcion: "Bienvenida a la generación 2022.",
+    imagen: media(
+      "/creative-team/kevin-ochoa/kevin-ochoa-small.webp",
+      400,
+      1600,
+      "Cartel de bienvenida",
+    ),
+  }),
+  // Several in the same year.
+  ...[
+    "Feria de Proyectos",
+    "Semana de Sistemas",
+    "Visita a Hermosillo Tech Hub",
+    "Taller con egresados",
+  ].map((titulo, index) =>
+    milestone({
+      tipo: "logro",
+      fecha: new Date(Date.UTC(2023, 2 + index * 2, 10, 19)).toISOString(),
+      titulo,
+      descripcion: "Participación del laboratorio.",
+    }),
+  ),
+];
 
 const worst = {
   eventos: [
@@ -739,6 +1040,8 @@ const worst = {
       },
     ],
   }),
+  miembros: worstMembers,
+  hitos: WORST_MILESTONES,
 };
 
 // ---------------------------------------------------------------------------
@@ -767,6 +1070,8 @@ const one = {
       },
     ],
   }),
+  miembros: [demoMembers[0]],
+  hitos: [DEMO_MILESTONES[0]],
 };
 
 const empty = {
@@ -776,6 +1081,8 @@ const empty = {
   "proyectos/count": { active: 0, inactive: 0, finished: 0 },
   // The global exists but has nothing in it yet.
   "equipo-creativo": creativeTeam({ fotos: [], integrantes: [] }),
+  miembros: [],
+  hitos: [],
 };
 
 // An event saved without dates (the services already plan for it).

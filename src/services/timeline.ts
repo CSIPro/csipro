@@ -3,7 +3,9 @@ import {
   Milestone,
   MilestoneKind,
 } from "@/constants/timeline";
+import { devFixture } from "@/dev/fixture-data";
 import { API_URL, CMS_URL, getSmallestImageNotThumbnail } from "@/lib/utils";
+import { generateEmptyResponse } from "@/models/cms-response";
 import { PaginatedMilestonesResponse } from "@/models/milestones";
 
 import { fetchAllEvents } from "./events";
@@ -20,16 +22,23 @@ export interface TimelineItem {
   href?: string;
 }
 
+const fetchMilestonesResponse = async () => {
+  const res = await fetch(`${API_URL}/hitos?depth=1&limit=100&sort=fecha`, {
+    next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },
+  });
+  return res.ok ? res.json() : null;
+};
+
 // The "Hitos" from the CMS, or null when there aren't any to show (the
 // collection doesn't exist there yet, is empty, or the CMS can't be reached).
 const fetchMilestones = async (): Promise<Array<Milestone> | null> => {
   try {
-    const res = await fetch(`${API_URL}/hitos?depth=1&limit=100&sort=fecha`, {
-      next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },
-    });
-    if (!res.ok) return null;
-
-    const parsed = PaginatedMilestonesResponse.safeParse(await res.json());
+    const fixture = await devFixture("hitos");
+    const parsed = PaginatedMilestonesResponse.safeParse(
+      fixture
+        ? { ...generateEmptyResponse(), docs: fixture }
+        : await fetchMilestonesResponse(),
+    );
     if (!parsed.success || parsed.data.docs.length === 0) return null;
 
     return parsed.data.docs.map((hito) => {
