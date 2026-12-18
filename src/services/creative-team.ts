@@ -4,6 +4,7 @@ import {
   FALLBACK_CREATIVE_TEAM,
   FALLBACK_TEAM_PHOTOS,
 } from "@/constants/creative-team";
+import { devFixture } from "@/dev/fixture-data";
 import { parseEach } from "@/lib/parse-each";
 import { API_URL, pickImageUrl } from "@/lib/utils";
 import {
@@ -20,6 +21,9 @@ export interface CreativeTeam {
 // The "Equipo creativo" global, or null when the CMS doesn't have it yet or
 // can't be reached.
 const fetchCMSCreativeTeam = async (): Promise<CMSCreativeTeam | null> => {
+  const fixture = await devFixture("equipo-creativo");
+  if (fixture) return CMSCreativeTeam.parse(fixture);
+
   try {
     const res = await fetch(`${API_URL}/globals/equipo-creativo?depth=2`, {
       next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 600 },

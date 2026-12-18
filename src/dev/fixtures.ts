@@ -20,7 +20,8 @@ export type FixtureKey =
   | "eventos"
   | "proyectos"
   | "miembros/count"
-  | "proyectos/count";
+  | "proyectos/count"
+  | "equipo-creativo";
 
 const STAMP = "2026-01-01T00:00:00.000Z";
 const DAY = 24 * 60 * 60 * 1000;
@@ -236,6 +237,56 @@ const COVERS = {
   github: media("/assets/github-event.jpg", 1200, 630, "Taller de GitHub"),
 };
 
+// The cut-out portraits the creative team cards were designed around.
+const CUTOUTS = {
+  saul: "/creative-team/saul-ramos/saul-ramos-medium.webp",
+  karla: "/creative-team/karla-lerma/karla-lerma-medium.webp",
+  karolina: "/creative-team/karolina-badilla/karolina-badilla-medium.webp",
+  andres: "/creative-team/andres-antelo/andres-antelo-medium.webp",
+  luis: "/creative-team/luis-hernandez/luis-hernandez-medium.webp",
+  veronica: "/creative-team/veronica-rodriguez/veronica-rodriguez-medium.webp",
+  kevin: "/creative-team/kevin-ochoa/kevin-ochoa-medium.webp",
+};
+
+type Color =
+  | "default"
+  | "pink"
+  | "orange"
+  | "cyan"
+  | "lightPurple"
+  | "red"
+  | "green";
+
+// The "Equipo creativo" global as the CMS returns it with depth 2.
+let nextRowId = 1;
+const creativeTeam = (fields: {
+  fotos: Array<ReturnType<typeof media>>;
+  integrantes: Array<{
+    miembro:
+      | (Omit<Member, "foto"> & { foto: ReturnType<typeof media> | null })
+      | null;
+    puesto: string;
+    especialidades?: Array<string> | null;
+    foto?: ReturnType<typeof media> | null;
+    color?: Color | null;
+    encuadre?: { zoom?: number; x?: number; y?: number } | null;
+  }>;
+}) => ({
+  id: 1,
+  globalType: "equipo-creativo",
+  fotos: fields.fotos.map((imagen) => ({ id: `foto-${nextRowId++}`, imagen })),
+  integrantes: fields.integrantes.map((integrante) => ({
+    id: `integrante-${nextRowId++}`,
+    especialidades: null,
+    foto: null,
+    color: "default",
+    encuadre: null,
+    ...integrante,
+  })),
+  createdAt: STAMP,
+  updatedAt: STAMP,
+});
+
 // ---------------------------------------------------------------------------
 // Demo: the kind data the design was drawn against.
 
@@ -313,6 +364,103 @@ const demo = {
   ],
   "miembros/count": { active: 24, graduated: 37, inactive: 5 },
   "proyectos/count": { active: 4, inactive: 2, finished: 9 },
+  "equipo-creativo": creativeTeam({
+    fotos: [
+      media(
+        "/creative-team/og-team/og-team-medium.webp",
+        800,
+        800,
+        "Equipo original",
+      ),
+      media(
+        "/creative-team/creative-team-2/creative-team-2-medium.webp",
+        800,
+        800,
+        "Luis y Karla",
+      ),
+      media(
+        "/creative-team/creative-team-vero/verito-medium.webp",
+        800,
+        800,
+        "Verónica",
+      ),
+      media(
+        "/creative-team/creative-team-1/creative-team-1-medium.webp",
+        800,
+        800,
+        "Saúl y Kevin",
+      ),
+      media(
+        "/creative-team/creative-team-karo/karo-medium.webp",
+        800,
+        800,
+        "Karolina",
+      ),
+    ],
+    integrantes: [
+      {
+        miembro: member("Saúl", "Ramos Laborín", "Saúl Ramos", {
+          photo: CUTOUTS.saul,
+        }),
+        puesto: "Presidente 2023–2025",
+        especialidades: ["Líder del equipo", "Full Stack"],
+      },
+      {
+        miembro: member("Karla", "Lerma Molina", "Karla Lerma", {
+          photo: CUTOUTS.karla,
+        }),
+        puesto: "Presidenta 2023–2025",
+        especialidades: ["Diseño UX/UI", "Full Stack"],
+        color: "orange",
+        encuadre: { zoom: 1.15, x: 6, y: 4 },
+      },
+      {
+        miembro: member("Karolina", "Badilla Ramírez", "Karolina Badilla", {
+          photo: CUTOUTS.karolina,
+        }),
+        puesto: "Miembro 2022–2025",
+        especialidades: ["Diseño UX/UI", "Full Stack"],
+        color: "pink",
+        encuadre: { zoom: 1.1, y: 4 },
+      },
+      {
+        miembro: member("Andrés", "Antelo Figueroa", "Andrés Antelo", {
+          photo: CUTOUTS.andres,
+        }),
+        puesto: "Miembro 2023–2025",
+        especialidades: ["Diseño UX/UI", "Front End"],
+        color: "cyan",
+        encuadre: { zoom: 1.6, x: -14, y: -22 },
+      },
+      {
+        miembro: member("Luis Ernesto", "Hernández López", "Luis Hernández", {
+          photo: CUTOUTS.luis,
+        }),
+        puesto: "Miembro 2023–2025",
+        especialidades: ["Full Stack"],
+        color: "lightPurple",
+        encuadre: { zoom: 1.45, x: -5, y: -14 },
+      },
+      {
+        miembro: member("Verónica", "Rodríguez Navarro", "Verónica Rodríguez", {
+          photo: CUTOUTS.veronica,
+        }),
+        puesto: "Presidenta 2025",
+        especialidades: ["Diseño UX/UI"],
+        color: "red",
+        encuadre: { zoom: 1.25, x: -6, y: -10 },
+      },
+      {
+        miembro: member("Kevin", "Ochoa Guerrero", "Kevin Ochoa", {
+          photo: CUTOUTS.kevin,
+        }),
+        puesto: "Presidente 2022–2023",
+        especialidades: ["Diseño UX/UI", "Front End"],
+        color: "green",
+        encuadre: { zoom: 1.6, x: 2, y: -25 },
+      },
+    ],
+  }),
 };
 
 // ---------------------------------------------------------------------------
@@ -343,6 +491,13 @@ const worstTeam = [
   member("Andrés", "Antelo", "Andrés Antelo"),
   member("Karolina", "Badilla", "Karolina Badilla"),
 ];
+
+const aleksandra = member(
+  "Aleksandra",
+  "Wiśniewska-Kowalczyk",
+  "Aleksandra Wiśniewska",
+  { photo: CUTOUTS.karolina },
+);
 
 const worst = {
   eventos: [
@@ -472,6 +627,117 @@ const worst = {
   ],
   "miembros/count": { active: 1284, graduated: 1, inactive: 0 },
   "proyectos/count": { active: 1, inactive: 0, finished: 0 },
+  "equipo-creativo": creativeTeam({
+    // Three photos (the arc was drawn with five), one of them a 16:9 group
+    // shot cropped square, the same shot added twice, and a deleted file.
+    fotos: [
+      COVERS.gen2020,
+      media("/media-eliminada/foto-grupal.jpg", 800, 800, "Foto del equipo"),
+      COVERS.gen2020,
+    ],
+    integrantes: [
+      // Longest name the CMS takes (no limit), a long position, seven
+      // specialties.
+      {
+        miembro: member(
+          "María José",
+          "de la Cruz y Fernández",
+          "María José de la Cruz",
+          { photo: CUTOUTS.karla },
+        ),
+        puesto: "Coordinadora de Diseño de Experiencia de Usuario 2024–2026",
+        especialidades: [
+          "Diseño UX/UI",
+          "Investigación de usuarios",
+          "Front End",
+          "Accesibilidad",
+          "Sistema de diseño",
+          "Documentación",
+          "Fotografía",
+        ],
+        color: "orange",
+        encuadre: { zoom: 1.15, x: 6, y: 4 },
+      },
+      // An exchange student with no photo anywhere and no specialties yet.
+      {
+        miembro: {
+          ...member(
+            "Christopher Alexander",
+            "Montgomery III",
+            "Christopher Montgomery",
+          ),
+          foto: null,
+        },
+        puesto: "Miembro 2025",
+        especialidades: [],
+      },
+      // A profile photo whose file was deleted from the CMS: it 404s.
+      {
+        miembro: member("Seán", "O'Brien-Ó Súilleabháin", "Seán O'Brien", {
+          photo: "/media-eliminada/foto-perfil.jpg",
+        }),
+        puesto: "Vicepresidente 2024–2025",
+        especialidades: ["Back End", "DevOps/CI-CD/Infraestructura"],
+        color: "lightPurple",
+      },
+      // Short name, no color picked.
+      {
+        miembro: member("Jo", "Ruiz", "Jo Ruiz", { photo: CUTOUTS.kevin }),
+        puesto: "Miembro",
+        especialidades: ["Front End"],
+        color: null,
+        encuadre: { zoom: 1.6, x: 2, y: -25 },
+      },
+      // Pasted from a spreadsheet with a leading space, no photo.
+      {
+        miembro: {
+          ...member(" Ángel", "Valenzuela Echeverría", "Ángel Valenzuela"),
+          foto: null,
+        },
+        puesto: "Miembro 2024–2025",
+        especialidades: ["Full Stack"],
+        color: "green",
+      },
+      // Stacked diacritics; a regular photo with a background instead of a
+      // cut-out, set on the card itself.
+      {
+        miembro: member("Đặng Thị", "Ngọc Hân", "Ngọc Hân"),
+        puesto: "Miembro 2025",
+        especialidades: ["Diseño UX/UI"],
+        foto: COVERS.github,
+        color: "cyan",
+      },
+      // A member deleted from the CMS: the row stays, its member is null.
+      { miembro: null, puesto: "Miembro 2023", especialidades: ["Front End"] },
+      // The same person added twice, once per term.
+      {
+        miembro: aleksandra,
+        puesto: "Miembro 2023–2024",
+        especialidades: ["Full Stack"],
+        color: "pink",
+        encuadre: { zoom: 1.1, y: 4 },
+      },
+      {
+        miembro: aleksandra,
+        puesto: "Presidenta 2024–2025",
+        especialidades: ["Líder del equipo", "Full Stack"],
+        color: "red",
+        encuadre: { zoom: 1.1, y: 4 },
+      },
+      {
+        miembro: member(
+          "Konstantin",
+          "Oberhauser-Wettstein",
+          "Konstantin Oberhauser",
+          { photo: CUTOUTS.luis },
+        ),
+        puesto: "Miembro 2023–2025",
+        especialidades: ["Full Stack"],
+        color: "default",
+        encuadre: { zoom: 1.45, x: -5, y: -14 },
+      },
+    ],
+  }),
 };
 
 // ---------------------------------------------------------------------------
@@ -481,6 +747,25 @@ const one = {
   proyectos: [demo.proyectos[0]],
   "miembros/count": { active: 1, graduated: 1, inactive: 1 },
   "proyectos/count": { active: 1, inactive: 1, finished: 1 },
+  "equipo-creativo": creativeTeam({
+    fotos: [
+      media(
+        "/creative-team/og-team/og-team-medium.webp",
+        800,
+        800,
+        "Equipo original",
+      ),
+    ],
+    integrantes: [
+      {
+        miembro: member("Saúl", "Ramos Laborín", "Saúl Ramos", {
+          photo: CUTOUTS.saul,
+        }),
+        puesto: "Presidente 2023–2025",
+        especialidades: ["Líder del equipo", "Full Stack"],
+      },
+    ],
+  }),
 };
 
 const empty = {
@@ -488,6 +773,8 @@ const empty = {
   proyectos: [],
   "miembros/count": { active: 0, graduated: 0, inactive: 0 },
   "proyectos/count": { active: 0, inactive: 0, finished: 0 },
+  // The global exists but has nothing in it yet.
+  "equipo-creativo": creativeTeam({ fotos: [], integrantes: [] }),
 };
 
 // An event saved without dates (the services already plan for it).
