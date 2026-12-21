@@ -6,11 +6,13 @@ import { FC, useEffect, useState } from "react";
 import {
   Pagination,
   PaginationContent,
+  PaginationEllipsis,
   PaginationItem,
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { pageWindow } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 
 export interface SectionPaginationProps {
@@ -69,34 +71,52 @@ export const SectionPagination: FC<SectionPaginationProps> = ({
       ? createQueryString(nextPage.toString())
       : "#";
 
+  // Phones fit the ends and the current page; wider screens add a page on
+  // each side. Each list is shown only where it fits.
+  const windows = [
+    { siblings: 0, compact: true, className: "sm:hidden" },
+    { siblings: 1, compact: false, className: "max-sm:hidden" },
+  ];
+
   return (
     <Pagination className={cn(className)}>
-      <PaginationContent>
-        <PaginationItem>
-          <PaginationPrevious
-            href={prevPageUrl}
-            disabled={prevPageUrl.includes("#")}
-          />
-        </PaginationItem>
-        {Array.from({ length: totalPages }).map((_, index) => (
-          <PaginationItem
-            key={`Pagination index: ${index + 1} - total: ${totalPages}`}
-          >
-            <PaginationLink
-              isActive={index + 1 === currentPage}
-              href={createQueryString((index + 1).toString())}
-            >
-              {index + 1}
-            </PaginationLink>
+      {windows.map(({ siblings, compact, className: visibility }) => (
+        <PaginationContent key={siblings} className={visibility}>
+          <PaginationItem>
+            <PaginationPrevious
+              href={prevPageUrl}
+              disabled={prevPageUrl.includes("#")}
+              size={compact ? "icon" : "default"}
+              className={cn(compact && "size-8")}
+            />
           </PaginationItem>
-        ))}
-        <PaginationItem>
-          <PaginationNext
-            href={nextPageUrl}
-            disabled={nextPageUrl.includes("#")}
-          />
-        </PaginationItem>
-      </PaginationContent>
+          {pageWindow(currentPage, totalPages, siblings).map((page, index) =>
+            page === "gap" ? (
+              <PaginationItem key={`gap-${index}`}>
+                <PaginationEllipsis className={cn(compact && "w-6")} />
+              </PaginationItem>
+            ) : (
+              <PaginationItem key={page}>
+                <PaginationLink
+                  isActive={page === currentPage}
+                  href={createQueryString(page.toString())}
+                  className={cn("tabular-nums", compact && "size-8")}
+                >
+                  {page}
+                </PaginationLink>
+              </PaginationItem>
+            ),
+          )}
+          <PaginationItem>
+            <PaginationNext
+              href={nextPageUrl}
+              disabled={nextPageUrl.includes("#")}
+              size={compact ? "icon" : "default"}
+              className={cn(compact && "size-8")}
+            />
+          </PaginationItem>
+        </PaginationContent>
+      ))}
     </Pagination>
   );
 };

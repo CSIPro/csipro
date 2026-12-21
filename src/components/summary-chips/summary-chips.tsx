@@ -6,19 +6,32 @@ import {
   SquareCode,
 } from "lucide-react";
 
+import { cn } from "@/lib/utils";
 import { countMembers } from "@/services/members";
 import { countProjects } from "@/services/projects";
 
 import { Chip, ChipIcon, ChipLabel, ChipSkeleton } from "../chip/chip";
 
-export async function SummaryChips() {
+// "1,284"
+const formatCount = (count: number) => count.toLocaleString("es-MX");
+
+interface Props {
+  className?: string;
+}
+
+export async function SummaryChips({ className }: Props = {}) {
   const [membersCount, projectsCount] = await Promise.all([
     countMembers(),
     countProjects(),
   ]);
 
   return (
-    <div className="flex flex-row flex-wrap items-center justify-center gap-3 md:justify-start">
+    <div
+      className={cn(
+        "flex flex-row flex-wrap items-center justify-center gap-3 md:justify-start",
+        className,
+      )}
+    >
       <Chip background>
         <ChipIcon>
           <Sprout size={18} />
@@ -33,7 +46,7 @@ export async function SummaryChips() {
                 <CircleUser size={18} />
               </ChipIcon>
               <ChipLabel className="text-sm">
-                {membersCount.active} miembro
+                {formatCount(membersCount.active)} miembro
                 {membersCount.active !== 1 ? "s" : ""}
               </ChipLabel>
             </Chip>
@@ -44,7 +57,7 @@ export async function SummaryChips() {
                 <GraduationCap size={18} />
               </ChipIcon>
               <ChipLabel className="text-sm">
-                {membersCount.graduated}{" "}
+                {formatCount(membersCount.graduated)}{" "}
                 {membersCount.graduated !== 1 ? "egresados" : "egresado"}
               </ChipLabel>
             </Chip>
@@ -59,7 +72,7 @@ export async function SummaryChips() {
                 <SquareCode size={18} />
               </ChipIcon>
               <ChipLabel className="text-sm">
-                {projectsCount.active}{" "}
+                {formatCount(projectsCount.active)}{" "}
                 {projectsCount.active > 1
                   ? "proyectos activos"
                   : "proyecto activo"}
@@ -72,7 +85,7 @@ export async function SummaryChips() {
                 <BookmarkCheck size={18} />
               </ChipIcon>
               <ChipLabel className="text-sm">
-                {projectsCount.finished}{" "}
+                {formatCount(projectsCount.finished)}{" "}
                 {projectsCount.finished > 1
                   ? "proyectos terminados"
                   : "proyecto terminado"}
@@ -85,9 +98,14 @@ export async function SummaryChips() {
   );
 }
 
-export const SummaryChipsSkeleton = () => {
+export const SummaryChipsSkeleton = ({ className }: Props = {}) => {
   return (
-    <div className="flex flex-row flex-wrap items-center justify-center gap-3 md:justify-start">
+    <div
+      className={cn(
+        "flex flex-row flex-wrap items-center justify-center gap-3 md:justify-start",
+        className,
+      )}
+    >
       <ChipSkeleton />
       <ChipSkeleton />
       <ChipSkeleton />

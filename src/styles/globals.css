@@ -21,6 +21,8 @@
     --primary-foreground: 210 40% 98%;
     --primary-light: 258 86% 70%;
 
+    --surface: 254 25% 10%;
+
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
 
@@ -70,6 +72,8 @@
     --primary-foreground: 210 40% 98%;
     --primary-light: 258 86% 70%;
 
+    --surface: 254 25% 10%;
+
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
 
@@ -108,5 +112,38 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  ::selection {
+    @apply bg-primary text-white;
+  }
+}
+
+/* Slow wander for the colored glows behind page sections. */
+@keyframes glow-drift {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(-50%, -50%) translate(6%, -8%) scale(1.08);
+  }
+  66% {
+    transform: translate(-50%, -50%) translate(-7%, 5%) scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-drift {
+    animation: none !important;
+  }
+}
+
+/* Fills a slide's progress bar; when it ends, the deck moves on. */
+@keyframes slide-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }

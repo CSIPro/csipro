@@ -18,6 +18,8 @@ interface Props {
   className?: string;
   carouselClassName?: string;
   imageClassName?: string;
+  /** Classes for the frame around each image (radius, border…). */
+  itemClassName?: string;
 }
 
 export const ImageGallery = ({
@@ -26,6 +28,7 @@ export const ImageGallery = ({
   className,
   carouselClassName,
   imageClassName,
+  itemClassName,
 }: Props) => {
   return (
     <Carousel>
@@ -41,7 +44,12 @@ export const ImageGallery = ({
               carouselClassName,
             )}
           >
-            <div className="relative size-full overflow-hidden rounded-md">
+            <div
+              className={cn(
+                "relative size-full overflow-hidden rounded-md",
+                itemClassName,
+              )}
+            >
               <picture>
                 {image.imagen.sizes?.large?.url ? (
                   <source
@@ -76,9 +84,13 @@ export const ImageGallery = ({
           </CarouselItem>
         ))}
       </CarouselContent>
-      <CarouselPrevious className="max-lg:hidden" />
-      <CarouselNext className="max-lg:hidden" />
-      <CarouselNavigation name={`${identifier}`} />
+      {gallery.length > 1 ? (
+        <>
+          <CarouselPrevious className="max-lg:hidden" />
+          <CarouselNext className="max-lg:hidden" />
+          <CarouselNavigation name={`${identifier}`} />
+        </>
+      ) : null}
     </Carousel>
   );
 };

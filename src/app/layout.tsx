@@ -10,6 +10,7 @@ import {
   Klee_One,
   Gochi_Hand,
 } from "next/font/google";
+import { Suspense } from "react";
 
 import { Footer } from "@/components/footer/footer";
 import {
@@ -18,6 +19,7 @@ import {
   generateMetaTitle,
 } from "@/constants/metadata";
 import { AppProviders } from "@/context/providers";
+import { DataToggle } from "@/dev/data-toggle";
 
 setDefaultOptions({ locale: es });
 
@@ -67,6 +69,11 @@ export default function RootLayout({
             {children}
             <Footer />
           </div>
+          {process.env.NODE_ENV === "development" ? (
+            <Suspense>
+              <DataToggle />
+            </Suspense>
+          ) : null}
         </AppProviders>
       </body>
     </html>

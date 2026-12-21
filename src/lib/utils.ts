@@ -46,3 +46,16 @@ export const truncateDescription = (description: string, maxLength: number) => {
     description.slice(0, maxLength).split(" ").slice(0, -1).join(" ") + "..."
   );
 };
+
+// The first of these generated sizes the CMS has for an image, or the
+// original file.
+export const pickImageUrl = (
+  image: Media,
+  order: Array<"small" | "medium" | "large">,
+) => {
+  for (const size of order) {
+    const url = image.sizes?.[size]?.url;
+    if (url) return `${CMS_URL}${url}`;
+  }
+  return `${CMS_URL}${image.url}`;
+};
