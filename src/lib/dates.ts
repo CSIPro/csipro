@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { es } from "date-fns/locale";
 
 // The lab is in Hermosillo, Sonora (UTC−7 all year, no daylight saving).
 export const LAB_TIME_ZONE = "America/Hermosillo";
@@ -22,6 +23,10 @@ export const formatLab = (
   pattern: string,
   options?: Parameters<typeof format>[2],
 ) => format(toLabTime(date), pattern, options);
+
+// "ene 2025", in Hermosillo time.
+export const formatLabMonth = (date: Date | string | number) =>
+  formatLab(date, "LLL yyyy", { locale: es });
 
 // How many different days (in Hermosillo) the dates fall on. Two sessions on
 // the same day count once.

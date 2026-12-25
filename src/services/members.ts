@@ -16,6 +16,21 @@ import {
 import { PopulatedProject } from "@/models/projects";
 
 export const fetchMember = async (slug: string) => {
+  const fixture = await devFixture("miembros");
+  if (fixture) {
+    const sample = parseEach(
+      "miembro",
+      fixture as Array<unknown>,
+      PopulatedMember,
+    ).find((member) => member.slug === slug);
+    // Without counts, so the page doesn't ask the CMS for the projects and
+    // events of whoever has the sample's id there.
+    if (sample) {
+      const none = { docs: [], hasNextPage: false, totalDocs: 0 };
+      return { ...sample, proyectos: none, eventos: none };
+    }
+  }
+
   const memberRes = await fetch(
     `${API_URL}/miembros?depth=2&where[slug][equals]=${encodeURIComponent(slug)}&limit=1`,
     {
