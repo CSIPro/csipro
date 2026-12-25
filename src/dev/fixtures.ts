@@ -81,6 +81,41 @@ const DEGREE = {
   updatedAt: STAMP,
 };
 
+// Cargo histories, dated like the CMS does: day 1 of the month at 12:00 UTC.
+const CARGOS = {
+  miembro: { id: 101, nombre: "Miembro", es_liderazgo: false },
+  desarrollo: { id: 102, nombre: "Desarrollo", es_liderazgo: false },
+  presidente: { id: 103, nombre: "Presidente", es_liderazgo: true },
+  vicepresidente: { id: 104, nombre: "Vicepresidente", es_liderazgo: true },
+  largo: {
+    id: 105,
+    nombre:
+      "Coordinación General de Vinculación, Proyectos Estratégicos y Relaciones Institucionales",
+    es_liderazgo: true,
+  },
+};
+
+const monthDate = (month: string) => `${month}-01T12:00:00.000Z`;
+
+let nextPeriodId = 1;
+const period = (
+  cargo: keyof typeof CARGOS,
+  inicio: string | null,
+  fin: string | null,
+) => ({
+  id: `periodo-${nextPeriodId++}`,
+  cargo: CARGOS[cargo],
+  fecha_inicio: inicio && monthDate(inicio),
+  fecha_fin: fin && monthDate(fin),
+});
+
+// The options that follow from a history (oldest first), as the CMS sets them.
+const withHistory = (...trayectoria: Array<ReturnType<typeof period>>) => ({
+  trayectoria,
+  cargo: trayectoria[trayectoria.length - 1].cargo,
+  fecha_entrada: trayectoria[0].fecha_inicio,
+});
+
 let nextMemberId = 1;
 const member = (
   nombres: string,
@@ -92,6 +127,8 @@ const member = (
     estado?: "activo" | "egresado" | "inactivo";
     cargo?: string | { id: number; nombre: string } | null;
     fecha_entrada?: string | null;
+    fecha_salida?: string | null;
+    trayectoria?: Array<ReturnType<typeof period>>;
     proyectos?: number;
     eventos?: number;
   } = {},
@@ -113,7 +150,7 @@ const member = (
     slug: `miembro-${id}`,
     fecha_entrada:
       options.fecha_entrada === undefined ? STAMP : options.fecha_entrada,
-    fecha_salida: null,
+    fecha_salida: options.fecha_salida ?? null,
     foto: media(
       options.photo ?? PORTRAITS[id % PORTRAITS.length],
       width,
@@ -124,6 +161,8 @@ const member = (
     carrera: DEGREE,
     tecnologias: [],
     cargo: options.cargo ?? null,
+    // Left out unless given, like a CMS without this field.
+    ...(options.trayectoria && { trayectoria: options.trayectoria }),
     intereses: [],
     // The member list reads these counts (depth=2 joins).
     proyectos: {
@@ -359,6 +398,33 @@ const demoMembers = [
     proyectos: 5,
   }),
   member("David", "Núñez", "David Núñez", { estado: "egresado" }),
+  // Cargo histories: leads now, used to lead, never led, one cargo so far.
+  member("Renata", "Bórquez", "Renata Bórquez", {
+    ...withHistory(
+      period("miembro", "2023-01", "2025-01"),
+      period("presidente", "2025-01", null),
+    ),
+    proyectos: 3,
+  }),
+  member("Marco Antonio", "Salas Duarte", "Marco Salas", {
+    ...withHistory(
+      period("miembro", "2021-08", "2023-01"),
+      period("presidente", "2023-01", "2025-01"),
+      period("miembro", "2025-01", null),
+    ),
+    proyectos: 4,
+  }),
+  member("Iván", "Mendívil", "Iván Mendívil", {
+    ...withHistory(
+      period("miembro", "2022-08", "2024-01"),
+      period("desarrollo", "2024-01", null),
+    ),
+    proyectos: 2,
+  }),
+  member("Lucía", "Encinas", "Lucía Encinas", {
+    ...withHistory(period("miembro", "2025-08", null)),
+    proyectos: 1,
+  }),
 ];
 
 const DEMO_MILESTONES = [
@@ -693,6 +759,54 @@ const worstMembers = [
       proyectos: 112,
     },
   ),
+  // A leadership cargo with a very long name.
+  member("Ximena Guadalupe", "Bustamante Figueroa", "Ximena Bustamante", {
+    ...withHistory(
+      period("miembro", "2022-01", "2023-06"),
+      period("largo", "2023-06", "2025-06"),
+      period("desarrollo", "2025-06", null),
+    ),
+    proyectos: 3,
+  }),
+  // Led twice in the same cargo, with an unknown start.
+  member(
+    "Omar",
+    "Valdez Ruiz",
+    "Omar Valdez",
+    withHistory(
+      period("miembro", null, "2020-01"),
+      period("presidente", "2020-01", "2021-06"),
+      period("miembro", "2021-06", "2023-01"),
+      period("presidente", "2023-01", "2024-01"),
+      period("miembro", "2024-01", null),
+    ),
+  ),
+  // Joined as a leader last month: both badges, and a single cargo.
+  member(
+    "Emilio",
+    "Tapia",
+    "Emilio Tapia",
+    withHistory(period("vicepresidente", daysAgo(30).slice(0, 7), null)),
+  ),
+  // Their only listed cargo ended, and it isn't as long as their membership.
+  member("Nora", "Félix", "Nora Félix", {
+    ...withHistory(period("presidente", "2023-01", "2025-01")),
+    fecha_entrada: monthDate("2021-08"),
+  }),
+  // Left the lab as a leader.
+  member("Daniela", "Quijada", "Daniela Quijada", {
+    ...withHistory(
+      period("miembro", "2018-08", "2019-08"),
+      period("vicepresidente", "2019-08", "2021-01"),
+    ),
+    estado: "egresado",
+    fecha_salida: monthDate("2021-01"),
+  }),
+  // Graduated, but nobody filled in when: not a current leader.
+  member("Héctor", "Noriega", "Héctor Noriega", {
+    ...withHistory(period("presidente", "2016-08", null)),
+    estado: "egresado",
+  }),
   // Two members with the same name.
   member("Luis", "Hernández", "Luis Hernández", { proyectos: 2 }),
   member("Luis", "Hernández", "Luis Hernández", {

@@ -7,13 +7,13 @@ import { CopyButton } from "@/components/copy-button/copy-button";
 import { MissingValue } from "@/components/empty-state/empty-state";
 import { InfoCard } from "@/components/info-card/info-card";
 import { MonoTechChip } from "@/components/tech-chip/mono-tech-chip";
-import { formatLab } from "@/lib/dates";
+import { formatLab, formatLabMonth } from "@/lib/dates";
+import { getCargoPeriods, spansMembership } from "@/lib/trayectoria";
+import { cn } from "@/lib/utils";
 import { PopulatedMember } from "@/models/members";
 
+import { CargoHistory, LeadershipTag } from "./cargo-history";
 import { getPositionName } from "./member-status";
-
-const monthYear = (date: string) =>
-  formatLab(new Date(date), "LLL yyyy", { locale: es });
 
 // "3 años", "8 meses"… How long the member has been (or was) in the lab.
 const getTenure = (member: PopulatedMember) => {
@@ -26,14 +26,14 @@ const getTenure = (member: PopulatedMember) => {
   if (member.estado === "activo") {
     return {
       value: distance(new Date()),
-      detail: `Desde ${monthYear(member.fecha_entrada)}`,
+      detail: `Desde ${formatLabMonth(member.fecha_entrada)}`,
     };
   }
 
   if (member.fecha_salida) {
     return {
       value: distance(new Date(member.fecha_salida)),
-      detail: `${monthYear(member.fecha_entrada)} – ${monthYear(member.fecha_salida)}`,
+      detail: `${formatLabMonth(member.fecha_entrada)} – ${formatLabMonth(member.fecha_salida)}`,
     };
   }
 
@@ -64,18 +64,37 @@ interface Props {
 export const ProfileInfo: FC<Props> = ({ member }) => {
   const tenure = getTenure(member);
   const position = getPositionName(member.cargo);
+  const periods = getCargoPeriods(member);
+  // Most members have had one cargo since they joined, which fits next to that
+  // date. Otherwise the card grows to list their cargos with their own dates.
+  const hasHistory =
+    periods.length > 1 ||
+    (periods.length === 1 && !spansMembership(periods[0], member));
 
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-4 px-6 sm:px-10 md:grid-cols-3 lg:px-12">
       {/* 1. Their time in the lab */}
-      <InfoCard icon={Rocket} label="Trayectoria en CSI PRO">
+      <InfoCard
+        icon={Rocket}
+        label="Trayectoria en CSI PRO"
+        className={cn(hasHistory && "md:col-span-2 md:row-span-2")}
+      >
         {tenure ? (
-          <Value detail={[tenure.detail, position].filter(Boolean).join(" · ")}>
+          <Value
+            detail={[tenure.detail, !hasHistory && position]
+              .filter(Boolean)
+              .join(" · ")}
+          >
             {tenure.value}
           </Value>
         ) : (
           <MissingValue>Sin fecha de ingreso</MissingValue>
         )}
+        {hasHistory ? (
+          <CargoHistory periods={periods} />
+        ) : periods[0]?.isLeadership ? (
+          <LeadershipTag />
+        ) : null}
       </InfoCard>
 
       {/* 2. Their studies */}

@@ -104,6 +104,18 @@ export const PopulatedMember = Member.extend({
     })
     .array(),
   tecnologias: PopulatedTechnology.array(),
+  // The cargos they've had, one at a time. No start means it's unknown. No end
+  // means it's their current one or, if they left, that nobody filled it in.
+  // Optional: the site may be deployed before the CMS sends it.
+  trayectoria: z
+    .object({
+      id: z.string().nullish(),
+      cargo: Position,
+      fecha_inicio: z.string().datetime().nullable(),
+      fecha_fin: z.string().datetime().nullable(),
+    })
+    .array()
+    .nullish(),
 });
 export type PopulatedMember = z.infer<typeof PopulatedMember>;
 

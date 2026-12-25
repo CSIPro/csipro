@@ -8,9 +8,12 @@ import { FC, useEffect, useState } from "react";
 import { accentGradient } from "@/constants/accent-colors";
 import { formatLab } from "@/lib/dates";
 import { initials } from "@/lib/text";
+import { getLeadership } from "@/lib/trayectoria";
 import { useImageFailed } from "@/lib/use-image-failed";
 import { CMS_URL } from "@/lib/utils";
 import { PopulatedMember } from "@/models/members";
+
+import { LeadershipBadge } from "./leadership-badge";
 
 const NEW_MEMBER_MONTHS = 3;
 
@@ -97,6 +100,7 @@ export const MemberCard: FC<MemberCardProps> = ({ member }) => {
   const isNew = useIsNewMember(member.fecha_entrada);
   const position = getPositionLabel(member.cargo);
   const meta = getMetaLabel(member);
+  const leadership = getLeadership(member);
   const gradient = accentGradient(member.id);
 
   return (
@@ -124,6 +128,7 @@ export const MemberCard: FC<MemberCardProps> = ({ member }) => {
               Nuevo
             </span>
           ) : null}
+          {leadership ? <LeadershipBadge leadership={leadership} /> : null}
         </div>
 
         <div className="flex flex-1 flex-col gap-0.5 p-3 md:p-4">
